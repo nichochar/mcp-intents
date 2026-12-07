@@ -1,0 +1,20 @@
+{
+  "name": "@icp/evals",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "eval": "tsx src/run-evals.ts",
+    "eval:live": "tsx src/run-evals.ts --live"
+  },
+  "dependencies": {
+    "@icp/garden-wiki": "workspace:*",
+    "@icp/sdk": "workspace:*",
+    "@icp/spec": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  }
+}

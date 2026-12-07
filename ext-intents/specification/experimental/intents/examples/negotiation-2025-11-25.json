@@ -1,0 +1,54 @@
+{
+  "description": "MCP 2025-11-25 initialization-based capability negotiation for org.mcpintents/intents (used by @modelcontextprotocol/sdk v1.x today)",
+  "steps": [
+    {
+      "label": "1. Client initialize request advertising org.mcpintents/intents",
+      "direction": "client -> server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {
+            "extensions": {
+              "org.mcpintents/intents": {
+                "version": "0.2"
+              }
+            }
+          },
+          "clientInfo": {
+            "name": "mcp-intents-client",
+            "version": "0.2.0"
+          }
+        }
+      }
+    },
+    {
+      "label": "2. Server initialize result with extension capability + concise instructions",
+      "direction": "server -> client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "protocolVersion": "2025-11-25",
+          "capabilities": {
+            "tools": {},
+            "extensions": {
+              "org.mcpintents/intents": {
+                "version": "0.2",
+                "toolBridge": true,
+                "maxNegotiationRounds": 3
+              }
+            }
+          },
+          "serverInfo": {
+            "name": "acme-workspace-gardener",
+            "version": "0.2.0"
+          },
+          "instructions": "You are interacting with the Authority (Gardener) for \"Acme Company Wiki\" (acme-company-wiki).\nThis server speaks MCP Intents — callers do NOT mutate underlying state directly.\nWorkflow: 1. request_context -> 2. propose_intent -> 3. respond_to_intent."
+        }
+      }
+    }
+  ]
+}

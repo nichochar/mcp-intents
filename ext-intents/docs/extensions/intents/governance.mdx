@@ -1,0 +1,19 @@
+---
+title: Extension Lifecycle & SEP Governance
+sidebarTitle: Lifecycle & SEP
+description: Official MCP Creating Extensions roadmap (SEP-3392) and Extensions Track SEP draft status
+---
+
+# Extension Lifecycle & Governance Roadmap
+
+MCP Intents follows the official **Creating Extensions** workflow defined in [SEP-3392: Extension Lifecycle](https://modelcontextprotocol.io/seps/3392-extension-lifecycle).
+
+## 7-Step Path to Official MCP Standardization
+
+1. **Prototype *(Current Stage)*** — Experimental specification under `specification/experimental/intents/`, reference TypeScript implementation on `@modelcontextprotocol/sdk`, conformance checklist, and 7-scenario empirical benchmark.
+2. **Propose Beta** — Submit [`SEP-DRAFT-mcp-intents.md`](../../sep/SEP-DRAFT-mcp-intents.md) as an **Extensions Track SEP** stating intended destination (**Stable**, with optional future promotion to Core).
+3. **Implement *(Complete for TypeScript)*** — Reference implementation built directly on `@modelcontextprotocol/sdk` (required before Core Maintainer review).
+4. **Review** — Core Maintainers review the Extensions Track SEP alongside sponsoring Working Group feedback.
+5. **Publish Beta** — Move specification to `specification/beta/` in `modelcontextprotocol/ext-intents` upon SEP acceptance.
+6. **Gather Evidence** — Track real-world deployments (starting with Notion internal pilots and partner integrations) in [`implementations.md`](../../implementations.md).
+7. **Stabilize or Promote** — Second Extensions Track SEP (with 2+ independent interoperating implementations + SEP-2484 conformance tests) to `specification/stable/`, or Standards Track SEP into core MCP.

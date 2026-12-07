@@ -1,0 +1,57 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "MCP Intents",
+  "colors": {
+    "primary": "#09090b",
+    "light": "#FAFAFA",
+    "dark": "#09090b"
+  },
+  "favicon": "/favicon.svg",
+  "banner": {
+    "content": "MCP Intents (org.mcpintents/intents · v0.2) is an **Experimental** MCP Extension proposal following SEP-2133 & SEP-3392.",
+    "dismissible": true,
+    "color": {
+      "light": "#09090b",
+      "dark": "#2e2e33"
+    }
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "MCP Specification",
+        "href": "https://modelcontextprotocol.io/extensions/overview"
+      },
+      {
+        "label": "GitHub",
+        "href": "https://github.com/modelcontextprotocol"
+      }
+    ]
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Extensions",
+        "pages": [
+          {
+            "group": "MCP Intents",
+            "pages": [
+              "extensions/intents/overview",
+              "extensions/intents/specification",
+              "extensions/intents/quickstart",
+              "extensions/intents/benchmarks",
+              "extensions/intents/client-matrix",
+              "extensions/intents/governance"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "contextual": {
+    "options": [
+      "copy",
+      "view"
+    ]
+  }
+}

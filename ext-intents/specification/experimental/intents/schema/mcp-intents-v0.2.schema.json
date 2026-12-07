@@ -1,0 +1,651 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcpintents.org/schemas/v0.2/mcp-intents.schema.json",
+  "title": "MCP Intents v0.2 Protocol Schemas",
+  "description": "Machine-generated JSON Schema definitions for org.mcpintents/intents (v0.2) exported directly from @icp/spec.",
+  "x-mcp-extension-id": "org.mcpintents/intents",
+  "x-mcp-extension-version": "0.2",
+  "x-mcp-methods": {
+    "CONTEXT": "intents/context",
+    "PROPOSE": "intents/propose",
+    "RESPOND": "intents/respond"
+  },
+  "x-mcp-bridge-tools": {
+    "REQUEST_CONTEXT": "request_context",
+    "PROPOSE_INTENT": "propose_intent",
+    "RESPOND_TO_INTENT": "respond_to_intent"
+  },
+  "$defs": {
+    "McpIntentsCapability": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "version": {
+          "default": "0.2",
+          "type": "string"
+        },
+        "toolBridge": {
+          "default": true,
+          "type": "boolean"
+        },
+        "maxNegotiationRounds": {
+          "default": 3,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "version",
+        "toolBridge",
+        "maxNegotiationRounds"
+      ],
+      "additionalProperties": false
+    },
+    "PolicySeverity": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "hard",
+        "soft"
+      ]
+    },
+    "IntentOutcome": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "accepted",
+        "adapted",
+        "negotiating",
+        "rejected"
+      ]
+    },
+    "RespondAction": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "string",
+      "enum": [
+        "accept_counter",
+        "revise",
+        "cancel"
+      ]
+    },
+    "EvidenceItem": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Verifiable origin of the claim (e.g. contract ID, QA ticket, CRM order form, URL)"
+        },
+        "excerpt": {
+          "description": "Relevant excerpt or supporting fact",
+          "type": "string"
+        },
+        "uri": {
+          "description": "Optional link or URI to the source artifact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source"
+      ],
+      "additionalProperties": false
+    },
+    "ContextRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "intent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What you are trying to understand, decide, or accomplish"
+        },
+        "domains": {
+          "description": "Optional domain hints",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "entityHints": {
+          "description": "Optional names or entity IDs",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tokenBudget": {
+          "description": "Optional soft token budget hint",
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "intent"
+      ],
+      "additionalProperties": false
+    },
+    "ContextResponse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optimistic concurrency token — pass as basedOnRevision in proposals"
+        },
+        "synthesis": {
+          "type": "string",
+          "description": "Concise, authoritative briefing curated for the intent"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entityId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "domain": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "excerpt": {
+                "type": "string",
+                "description": "Curated, task-relevant slice rather than a full raw dump"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "verified": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "entityId",
+              "domain",
+              "title",
+              "excerpt",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "policies": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "hard",
+                  "soft"
+                ]
+              },
+              "guidance": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "severity",
+              "guidance"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "conflicts": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "summary": {
+                "type": "string"
+              },
+              "entityIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "positions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "claim": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "timestamp": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "claim",
+                    "source",
+                    "timestamp"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "id",
+              "summary",
+              "entityIds",
+              "positions"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gaps": {
+          "default": [],
+          "description": "Known missing facts or pending approvals",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "revision",
+        "synthesis",
+        "items",
+        "policies",
+        "conflicts",
+        "gaps"
+      ],
+      "additionalProperties": false
+    },
+    "ProposeIntentRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The semantic change or action you intend"
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Why this change or action should happen"
+        },
+        "details": {
+          "description": "Supporting prose, facts, or notes to incorporate",
+          "type": "string"
+        },
+        "suggestedTargets": {
+          "description": "Optional advisory hints; the authority owns final placement",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Verifiable origin of the claim (e.g. contract ID, QA ticket, CRM order form, URL)"
+              },
+              "excerpt": {
+                "description": "Relevant excerpt or supporting fact",
+                "type": "string"
+              },
+              "uri": {
+                "description": "Optional link or URI to the source artifact",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "basedOnRevision": {
+          "description": "revision observed from request_context for conflict detection",
+          "type": "string"
+        },
+        "idempotencyKey": {
+          "description": "Optional caller key preventing duplicate commits on retry",
+          "type": "string"
+        }
+      },
+      "required": [
+        "goal",
+        "rationale",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "RespondToIntentRequest": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "accept_counter",
+            "revise",
+            "cancel"
+          ]
+        },
+        "answers": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "revisedGoal": {
+          "type": "string"
+        },
+        "revisedDetails": {
+          "type": "string"
+        },
+        "additionalEvidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Verifiable origin of the claim (e.g. contract ID, QA ticket, CRM order form, URL)"
+              },
+              "excerpt": {
+                "description": "Relevant excerpt or supporting fact",
+                "type": "string"
+              },
+              "uri": {
+                "description": "Optional link or URI to the source artifact",
+                "type": "string"
+              }
+            },
+            "required": [
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "intentId",
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "IntentResolution": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "accepted",
+            "adapted",
+            "negotiating",
+            "rejected"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entityId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "entityId",
+              "summary"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "adaptations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "policyId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "policyId",
+              "description",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "negotiation": {
+          "type": "object",
+          "properties": {
+            "round": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "maxRounds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "reason": {
+              "type": "string"
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "prompt": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "default": true,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "prompt",
+                  "required"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "conflicts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entityId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "existingClaim": {
+                    "type": "string"
+                  },
+                  "proposedClaim": {
+                    "type": "string"
+                  },
+                  "existingSource": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "entityId",
+                  "existingClaim",
+                  "proposedClaim"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "counterProposal": {
+              "type": "object",
+              "properties": {
+                "summary": {
+                  "type": "string"
+                },
+                "plannedChanges": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "tradeoffs": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "summary",
+                "plannedChanges"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "round",
+            "maxRounds",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        "rejection": {
+          "type": "object",
+          "properties": {
+            "policyIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "guidance": {
+              "type": "string",
+              "description": "Actionable guidance on how to submit a compliant intent"
+            }
+          },
+          "required": [
+            "policyIds",
+            "reasons",
+            "guidance"
+          ],
+          "additionalProperties": false
+        },
+        "receipt": {
+          "type": "object",
+          "properties": {
+            "intentId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "committedAt": {
+              "type": "string"
+            },
+            "policiesChecked": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "intentId",
+            "revision",
+            "committedAt",
+            "policiesChecked"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "intentId",
+        "outcome",
+        "summary",
+        "revision"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

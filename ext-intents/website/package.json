@@ -1,0 +1,24 @@
+{
+  "name": "mcp-intents-docs",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone deployable modelcontextprotocol.io-style documentation site for MCP Intents (org.mcpintents/intents)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.2",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.5"
+  }
+}

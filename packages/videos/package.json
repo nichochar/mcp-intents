@@ -1,0 +1,27 @@
+{
+  "name": "@icp/videos",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "studio": "remotion studio src/index.ts",
+    "audio": "tsx scripts/generate-audio.ts",
+    "render:all": "tsx scripts/render-all.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@icp/evals": "workspace:*",
+    "@remotion/cli": "4.0.548",
+    "@remotion/media-utils": "4.0.548",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "4.0.548",
+    "roughjs": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0"
+  }
+}

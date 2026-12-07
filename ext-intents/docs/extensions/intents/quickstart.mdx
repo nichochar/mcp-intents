@@ -1,0 +1,52 @@
+---
+title: Quickstart & Notion Integration
+sidebarTitle: Quickstart
+description: Build a dual-layer Authority (Gardener) server with @modelcontextprotocol/sdk and integrate into Notion workspaces
+---
+
+# Quickstart & Notion Integration
+
+MCP Intents runs directly on the official TypeScript `@modelcontextprotocol/sdk`. One `IntentMcpServer` exposes both native `org.mcpintents/intents` methods and the Day-1 3-tool bridge.
+
+## 1. Create an Authority Server
+
+```ts
+import { createIntentMcpServer } from "@icp/sdk";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+
+const server = createIntentMcpServer({
+  name: "notion-workspace-gardener",
+  version: "0.2.0",
+  initialConfig: {
+    scopeId: "acme-notion-workspace",
+    name: "Acme Notion Workspace",
+    description: "Canonical Accounts DB, Roadmap DB, ADRs, and Handbooks",
+    revision: "v1",
+    domains: [
+      { id: "accounts-db", name: "Accounts DB", description: "Canonical customer ARR & tier records" },
+      { id: "roadmap-db", name: "Roadmap DB", description: "Feature ship dates & QA signoff gates" },
+      { id: "adrs", name: "Architecture Decision Records", description: "Append-only engineering rationale" },
+    ],
+    policies: [
+      { id: "pol-canonical-pages", title: "One Page Per Account", severity: "soft", description: "Update canonical account pages rather than creating duplicates." },
+      { id: "pol-arr-evidence", title: "ARR Evidence Gate", severity: "hard", description: "Canonical ARR changes require signed order-form evidence." },
+      { id: "pol-release-gate", title: "QA Signoff Gate", severity: "hard", description: "Cannot mark roadmap items shipped without QA/Security signoff." },
+    ],
+    maxNegotiationRounds: 3,
+  },
+  handler: myNotionGardenerHandler,
+});
+
+await server.connect(new StdioServerTransport());
+```
+
+## 2. Connect Any MCP Host (Day 1)
+
+- **Stock hosts** (Claude Code, Claude Desktop, Cursor, OpenAI Agents SDK, Codex) automatically read `initialize.instructions` and invoke `request_context`, `propose_intent`, and `respond_to_intent`.
+- **Intent-aware clients** (`IntentClient`) negotiate `org.mcpintents/intents` and call `intents/context`, `intents/propose`, and `intents/respond` natively with zero tool-schema tokens.
+
+## 3. Notion Workspace Integration Blueprint
+
+- **Canonical Pages + Linked Databases**: Map `accounts-db` and `accounts/<slug>` pages behind one atomic Authority handler (`pol-db-page-sync`) so CRM syncs never leave database rows and narrative pages out of sync.
+- **Enterprise Identity**: Bind Notion OAuth 2.1 tokens via `extra.authInfo` so `intents/context` respects Notion page permissions and `receipt` records attribute every committed change to a verified principal.
+- **Human Signoff**: Compose with `io.modelcontextprotocol/tasks` whenever a high-risk workspace change requires human reviewer approval.

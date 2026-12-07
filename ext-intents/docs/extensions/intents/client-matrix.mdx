@@ -1,0 +1,18 @@
+---
+title: Client & Host Support Matrix
+sidebarTitle: Client Support Matrix
+description: Interoperability status across MCP clients, hosts, and SDKs for Layer 1 Native and Layer 2 Day-1 Bridge
+---
+
+# Client & Host Support Matrix
+
+Because MCP Intents ships with an automatic **Day-1 3-Tool Bridge** (`toolBridge: true`), every stock MCP host supports governed intent workflows today while native Layer 1 adoption rolls out incrementally.
+
+| Client / Host | Layer 2 (Day-1 3-Tool Bridge) | Layer 1 (`org.mcpintents/intents`) | Notes |
+| :--- | :---: | :---: | :--- |
+| **Claude Code** | Supported | Planned | Consumes `initialize.instructions` + 3 lean tools (`584` tok/turn). |
+| **Claude Desktop / claude.ai** | Supported | Planned | Compatible with `structuredContent` + `MCP Tasks` composition. |
+| **Cursor** | Supported | Planned | Stdio & Streamable HTTP; zero passive Resource dependency. |
+| **OpenAI Agents SDK / Codex** | Supported | Planned | Standard MCP tool server transport; tested in `@icp/evals`. |
+| **Notion AI / Workspace Connectors** | Target Pilot | Target Native | Primary internal pilot for Notion Wiki / CRM / Roadmap Gardeners. |
+| **`@icp/sdk` (`IntentClient`)** | Supported | Supported | Auto-negotiates Layer 1 when advertised; falls back cleanly to Layer 2. |

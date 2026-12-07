@@ -1,0 +1,22 @@
+{
+  "name": "icp-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Intent Context Protocol (ICP) — Agent-agnostic intent extension and Day-1 bridge for MCP",
+  "scripts": {
+    "build": "pnpm -r --stream build",
+    "typecheck": "pnpm -r --stream typecheck",
+    "test": "vitest run",
+    "eval": "pnpm --filter @icp/evals eval",
+    "eval:live": "pnpm --filter @icp/evals eval:live",
+    "mcp:gardener": "pnpm --filter @icp/garden-wiki mcp:gardener",
+    "mcp:crud": "pnpm --filter @icp/garden-wiki mcp:crud"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.2.0"
+  }
+}

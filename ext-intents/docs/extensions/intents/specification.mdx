@@ -1,0 +1,69 @@
+---
+title: Wire Specification
+sidebarTitle: Specification
+description: Normative 3-primitive wire protocol, capability negotiation, 4 outcomes, and 3 enums
+---
+
+# Wire Specification (`v0.2`)
+
+For the complete RFC 2119 normative document and Draft 2020-12 JSON Schema, see [`specification/experimental/intents/intents.mdx`](../../specification/experimental/intents/intents.mdx) and [`mcp-intents-v0.2.schema.json`](../../specification/experimental/intents/schema/mcp-intents-v0.2.schema.json).
+
+## Capability Negotiation
+
+MCP Intents supports both **MCP `2026-07-28`** (`server/discover` + `_meta["io.modelcontextprotocol/clientCapabilities"]`) and **MCP `2025-11-25`** (`initialize` `capabilities.extensions`).
+
+<Tabs>
+  <Tab title="MCP 2026-07-28 (server/discover)">
+```json
+{
+  "result": {
+    "supportedVersions": ["2026-07-28"],
+    "capabilities": {
+      "tools": {},
+      "extensions": {
+        "org.mcpintents/intents": {
+          "version": "0.2",
+          "toolBridge": true,
+          "maxNegotiationRounds": 3
+        }
+      }
+    }
+  }
+}
+```
+  </Tab>
+  <Tab title="MCP 2025-11-25 (initialize)">
+```json
+{
+  "result": {
+    "protocolVersion": "2025-11-25",
+    "capabilities": {
+      "tools": {},
+      "extensions": {
+        "org.mcpintents/intents": {
+          "version": "0.2",
+          "toolBridge": true,
+          "maxNegotiationRounds": 3
+        }
+      }
+    },
+    "instructions": "This server is governed by MCP Intents (v0.2)..."
+  }
+}
+```
+  </Tab>
+</Tabs>
+
+## The 3 Protocol Enums
+
+```ts
+type PolicySeverity = "hard" | "soft";
+type IntentOutcome  = "accepted" | "adapted" | "negotiating" | "rejected";
+type RespondAction  = "accept_counter" | "revise" | "cancel";
+```
+
+## Primitives & Outcomes
+
+1. **`intents/context` (`request_context`)** — Returns `{ revision, synthesis, items, policies, conflicts, gaps }`.
+2. **`intents/propose` (`propose_intent`)** — Evaluates `{ goal, rationale, details?, suggestedTargets?, evidence?, basedOnRevision?, idempotencyKey? }` and returns `IntentResolution` with `outcome` (`accepted` | `adapted` | `negotiating` | `rejected`) plus optional `changes`, `adaptations`, `negotiation`, `rejection`, and `receipt`.
+3. **`intents/respond` (`respond_to_intent`)** — Continues a `negotiating` intent via `accept_counter`, `revise`, or `cancel`, bounded by `maxNegotiationRounds`.

@@ -1,0 +1,55 @@
+{
+  "description": "Gardener <-> Gardener (CRM Agent -> Notion Workspace Gardener): Atomic renewal sync updating both Accounts DB row and canonical account page with OAuth 2.1 client credentials identity (S6)",
+  "authNote": "Caller identity (subject='svc:crm-sync-gardener', scopes=['intents:propose']) is verified from HTTP Authorization bearer token via MCP OAuth 2.1 / ext-auth oauth-client-credentials — never passed in params.",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 31,
+    "method": "intents/propose",
+    "params": {
+      "goal": "Sync Acme Corp signed Q4 renewal: set canonical ARR to $125,000 and tier to enterprise_v2 across database and canonical account page",
+      "rationale": "Signed multi-year expansion closed in Salesforce CRM; keep company workspace canonical",
+      "details": "Expansion includes 250 enterprise seats and SAML SSO entitlement starting 2026-10-01.",
+      "suggestedTargets": ["acc-acme", "accounts/acme-corp"],
+      "evidence": [
+        {
+          "source": "Signed Order Form OF-2026-418 (DocuSign Envelope #8821)",
+          "excerpt": "Annual Recurring Revenue: $125,000 USD; Plan: Enterprise v2; Effective: 2026-10-01",
+          "uri": "https://crm.example.com/orders/OF-2026-418"
+        }
+      ],
+      "basedOnRevision": "v4",
+      "idempotencyKey": "crm-renewal-acme-OF-2026-418"
+    }
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 31,
+    "result": {
+      "intentId": "int_0008_f19c2e",
+      "outcome": "accepted",
+      "revision": "v5",
+      "summary": "Verified signed order form OF-2026-418 and atomically synced Acme Corp Accounts DB row + canonical account page.",
+      "changes": [
+        {
+          "entityId": "acc-acme",
+          "summary": "Updated arrUsd: 95000 -> 125000 and tier: 'enterprise_v1' -> 'enterprise_v2'."
+        },
+        {
+          "entityId": "accounts/acme-corp",
+          "summary": "Synced canonical account summary header and appended signed renewal record (OF-2026-418)."
+        }
+      ],
+      "receipt": {
+        "intentId": "int_0008_f19c2e",
+        "revision": "v5",
+        "committedAt": "2026-12-07T03:20:04.000Z",
+        "policiesChecked": [
+          "pol-arr-evidence",
+          "pol-schema-typing",
+          "pol-canonical-pages",
+          "pol-db-page-sync"
+        ]
+      }
+    }
+  }
+}

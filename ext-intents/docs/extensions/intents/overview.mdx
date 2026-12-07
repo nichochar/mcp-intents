@@ -1,0 +1,47 @@
+---
+title: MCP Intents
+sidebarTitle: Overview
+description: Intent-based Agent-to-Authority extension for the Model Context Protocol (org.mcpintents/intents)
+---
+
+<Note>
+  **Stage: Experimental (v0.2)** — Identifier: `org.mcpintents/intents` (proposed official identifier: `io.modelcontextprotocol/intents`). Follows [SEP-2133](https://modelcontextprotocol.io/extensions/overview) and [SEP-3392: Extension Lifecycle](https://modelcontextprotocol.io/seps/3392-extension-lifecycle).
+</Note>
+
+**MCP Intents** is a minimal, agent-agnostic, dual-layer MCP extension for **Agent → Authority (Gardener)** communication across ownership, policy, and shared-state boundaries.
+
+Instead of exposing granular write endpoints (`create_page`, `update_row`, `delete_doc`, `set_status`) directly to heterogeneous callers, an owning **Authority (Gardener)**—tending a company Notion wiki, CRM, roadmap database, or release gate—exposes strictly **3 primitives**, **4 outcomes**, and **3 enums**.
+
+## Where MCP Intents Fits
+
+| Topology | Interaction Pattern | Right Primitive |
+| :--- | :--- | :--- |
+| **Agent → Tool** | Direct deterministic function calls (no ownership boundary) | **Standard MCP** |
+| **Swarm ↔ Swarm** | Many-to-many peer coordination (claim tasks, post progress) | **Shared Boards / Feeds** |
+| **Agent → Authority (Gardener)** | Crossing an ownership, policy, or shared-state boundary | **MCP Intents** |
+
+<Tip>
+  **Core Invariant:** Calling agents express semantic intent, rationale, optimistic concurrency context (`basedOnRevision`), and verifiable evidence. Only the owning **Authority (Gardener)** commits underlying state mutations.
+</Tip>
+
+## Dual-Layer Design (Works on Day 1)
+
+One shared `IntentRuntime` powers both transport layers with identical schema validation, policy enforcement, and audit receipts:
+
+| Primitive | Layer 1: Native Extension (`org.mcpintents/intents`) | Layer 2: Day-1 3-Tool Bridge (`tools/call`) |
+| :--- | :--- | :--- |
+| **Read Context** | `intents/context` | `request_context` |
+| **Propose Change** | `intents/propose` | `propose_intent` |
+| **Negotiate** | `intents/respond` | `respond_to_intent` |
+
+- **Zero Reinvention**: Caller identity piggybacks 100% on [MCP OAuth 2.1](https://modelcontextprotocol.io/specification/latest/basic/authorization) + [`ext-auth`](https://github.com/modelcontextprotocol/ext-auth) (`extra.authInfo`). Async & human-in-the-loop approvals delegate cleanly to [MCP Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) (`io.modelcontextprotocol/tasks`).
+- **Zero Passive Resources**: Discovery rides in `initialize.instructions` + `intents/context` `policies`, avoiding passive MCP Resources ignored by autonomous agent loops.
+
+## Benchmark Snapshot
+
+Evaluated across 7 multi-agent scenarios over real MCP `InMemoryTransport` against a 10-tool Standard MCP company wiki server:
+
+- **Shared-Space Integrity**: `48% (9/18)` → **`100% (18/18)`** (+52 pts)
+- **Tool Schema Overhead / Turn**: `1,063 tok` → **`584 tok`** (-45%)
+- **Total Caller Tokens**: `34,749` → **`21,617`** (-38%)
+- **Combined System Tokens (Caller + Authority)**: `34,749` → **`32,701`** (-6% net savings; **-75%** on cross-domain briefings)

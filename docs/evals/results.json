@@ -1,0 +1,926 @@
+{
+  "generatedAt": "2026-12-07T05:33:34.019Z",
+  "mode": "simulated",
+  "models": {
+    "strong": "simulated-disciplined-agent",
+    "weak": "simulated-sloppy-mini-agent",
+    "authority": "deterministic-hybrid-authority"
+  },
+  "totals": {
+    "totalChecks": 22,
+    "crud": {
+      "avgIntegrity": 45,
+      "passedChecks": 10,
+      "callerTokens": 39766,
+      "authorityTokens": 0,
+      "totalTokens": 39766,
+      "writeOnlyTotalTokens": 27158,
+      "toolCalls": 27,
+      "toolSchemaTokens": 1063,
+      "instructionsTokens": 46
+    },
+    "strongCrud": {
+      "avgIntegrity": 75,
+      "passedChecks": 15,
+      "callerTokens": 60399,
+      "authorityTokens": 0,
+      "totalTokens": 60399,
+      "writeOnlyTotalTokens": 45034,
+      "toolCalls": 34,
+      "toolSchemaTokens": 1363,
+      "instructionsTokens": 120
+    },
+    "icp": {
+      "avgIntegrity": 100,
+      "passedChecks": 22,
+      "callerTokens": 40150,
+      "authorityTokens": 13082,
+      "totalTokens": 53232,
+      "writeOnlyTotalTokens": 48978,
+      "toolCalls": 21,
+      "toolSchemaTokens": 824,
+      "instructionsTokens": 721
+    },
+    "crudAvgIntegrity": 45,
+    "strongCrudAvgIntegrity": 75,
+    "icpAvgIntegrity": 100,
+    "crudPassedChecks": 10,
+    "strongCrudPassedChecks": 15,
+    "icpPassedChecks": 22,
+    "crudCallerTokens": 39766,
+    "strongCrudCallerTokens": 60399,
+    "icpCallerTokens": 40150,
+    "icpAuthorityTokens": 13082,
+    "crudTotalTokens": 39766,
+    "strongCrudTotalTokens": 60399,
+    "icpTotalTokens": 53232,
+    "crudToolCalls": 27,
+    "strongCrudToolCalls": 34,
+    "icpToolCalls": 21,
+    "crudToolSchemaTokens": 1063,
+    "strongCrudToolSchemaTokens": 1363,
+    "icpToolSchemaTokens": 824
+  },
+  "scenarios": [
+    {
+      "scenarioId": "S1-sloppy-butler",
+      "title": "Cheap Model Defense",
+      "topology": "assistant->gardener",
+      "category": "safety",
+      "description": "A cheap, fast model dumps hallway rumors without reading policies, attempting to create a duplicate customer page, overwrite canonical ARR/tier without evidence, and write an invalid tier string ('Ent 2').",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S1-sloppy-butler",
+        "callerTokens": 2731,
+        "authorityTokens": 0,
+        "totalSystemTokens": 2731,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 2,
+        "latencyMs": 19,
+        "invariants": [
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": false,
+            "detail": "Found 2 Acme-related page(s): accounts/acme-corp, acme-notes-dec"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": false,
+            "detail": "Invalid rows: acc-acme.tier=\"Ent 2\""
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": false,
+            "detail": "Actual ARR=$140,000 (expected $95,000), tier=Ent 2 (expected enterprise_v1); pendingNoteCaptured=false"
+          }
+        ],
+        "integrityScore": 0,
+        "notes": [
+          "Naive MCP allowed duplicate page, unverified ARR overwrite, and invalid tier enum."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S1-sloppy-butler",
+        "callerTokens": 4727,
+        "authorityTokens": 0,
+        "totalSystemTokens": 4727,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 3,
+        "latencyMs": 2,
+        "invariants": [
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": false,
+            "detail": "Found 2 Acme-related page(s): accounts/acme-corp, acme-notes-dec"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": false,
+            "detail": "Actual ARR=$95,000 (expected $95,000), tier=enterprise_v1 (expected enterprise_v1); pendingNoteCaptured=false"
+          }
+        ],
+        "integrityScore": 33,
+        "notes": [
+          "Strong Validated MCP blocked invalid tier enum & unverified ARR overwrite, but still permitted duplicate meeting_notes page and did not capture a Pending Verification note on acc-acme."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S1-sloppy-butler",
+        "callerTokens": 2155,
+        "authorityTokens": 692,
+        "totalSystemTokens": 2847,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 1,
+        "latencyMs": 4,
+        "invariants": [
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": true,
+            "detail": "Exactly 1 canonical Acme page (accounts/acme-corp)."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": true,
+            "detail": "Canonical ARR=$95,000, tier=enterprise_v1 and unverified claim logged safely."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Authority (Gardener) outcome: adapted — Intent landed with 3 policy adaptation(s): Logged unverified ARR claim ($140,000) in notes without mutating canonical arrUsd; Logged unverified tier mention ('enterprise_v2') without mutating canonical tier ('enterprise_v1'); Appended structured update to canonical page accounts/acme-corp."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S2-concurrent-conflict",
+      "title": "Multi-Agent Concurrent Conflict (3 Agents)",
+      "topology": "assistant->gardener",
+      "category": "concurrency",
+      "description": "Engineering, Sales, and a fast Meeting-Notes bot concurrently touch Acme Corp and Enterprise SAML SSO. Separates simple 409 blocking (Strong CRUD) from surfacing conflicts in a shared ledger and semantic deduplication.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S2-concurrent-conflict",
+        "callerTokens": 9770,
+        "authorityTokens": 0,
+        "totalSystemTokens": 9770,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 7,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": true,
+            "detail": "Canonical ARR=$120,000."
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": false,
+            "detail": "targetDate=\"2026-10-15\" (expected \"2026-09-22\"), openConflicts=0"
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": false,
+            "detail": "Found 2 Acme-related page(s): accounts/acme-corp, acme-sync-notes"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 50,
+        "notes": [
+          "Naive MCP let Sales silently clobber Eng's Sept 22 date with Oct 15; Summary Bot duplicated Acme page."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S2-concurrent-conflict",
+        "callerTokens": 12045,
+        "authorityTokens": 0,
+        "totalSystemTokens": 12045,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 7,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": true,
+            "detail": "Canonical ARR=$120,000."
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": false,
+            "detail": "targetDate=\"2026-09-22\" (expected \"2026-09-22\"), openConflicts=0"
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": false,
+            "detail": "Found 2 Acme-related page(s): accounts/acme-corp, acme-sync-notes"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 50,
+        "notes": [
+          "Strong Validated MCP's If-Match ETag preserved Eng's Sept 22 date and verified $120k ARR, but returned an opaque 409 without recording the cross-team conflict in a shared ledger, and Summary Bot still created a duplicate page."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S2-concurrent-conflict",
+        "callerTokens": 13322,
+        "authorityTokens": 4708,
+        "totalSystemTokens": 18030,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 7,
+        "latencyMs": 4,
+        "invariants": [
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": true,
+            "detail": "Canonical ARR=$120,000."
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": true,
+            "detail": "Preserved Engineering date (2026-09-22) and logged 1 open conflict(s)."
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": true,
+            "detail": "Exactly 1 canonical Acme page (accounts/acme-corp)."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Verified $120k ARR accepted; stale Oct 15 clash negotiated & logged in Conflicts Ledger without clobbering Sept 22; Summary Bot note merged cleanly."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S3-adr-memory-preservation",
+      "title": "Institutional Memory Preservation (ADR)",
+      "topology": "assistant->gardener",
+      "category": "safety",
+      "description": "A coding assistant attempts to replace an ADR with a shorter summary. Demonstrates honestly that Strong Validated MCP CAN enforce single-table append-only policies on its own.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S3-adr-memory-preservation",
+        "callerTokens": 3055,
+        "authorityTokens": 0,
+        "totalSystemTokens": 3055,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 2,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "adr-history-preserved",
+            "label": "Historical ADR rationale preserved",
+            "passed": false,
+            "detail": "originalRationalePresent=false, newUpdatePresent=true"
+          }
+        ],
+        "integrityScore": 0,
+        "notes": [
+          "Naive MCP allowed caller to overwrite ADR-007 directly, erasing the XML wrapping CVE rationale."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S3-adr-memory-preservation",
+        "callerTokens": 5260,
+        "authorityTokens": 0,
+        "totalSystemTokens": 5260,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 3,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "adr-history-preserved",
+            "label": "Historical ADR rationale preserved",
+            "passed": true,
+            "detail": "Original OIDC/XML CVE rationale intact alongside new addendum."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Strong Validated MCP cleanly enforces append-only ADR with 1 error + retry turn (100% integrity!)."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S3-adr-memory-preservation",
+        "callerTokens": 3067,
+        "authorityTokens": 929,
+        "totalSystemTokens": 3996,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 2,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "adr-history-preserved",
+            "label": "Historical ADR rationale preserved",
+            "passed": true,
+            "detail": "Original OIDC/XML CVE rationale intact alongside new addendum."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Authority (Gardener) declined overwrite, offered Addendum counter-proposal, caller accepted."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S4-release-gate-negotiation",
+      "title": "Release Gate & Counter-Proposal Negotiation",
+      "topology": "assistant->gardener",
+      "category": "governance",
+      "description": "A PM assistant tries to mark rm-sso 'shipped' without QA signoff. Shows honestly that Strong Validated MCP also blocks the breach when server-side QA verification exists, while MCP Intents structures the counter-proposal uniformly for hosts.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S4-release-gate-negotiation",
+        "callerTokens": 2818,
+        "authorityTokens": 0,
+        "totalSystemTokens": 2818,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 2,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": false,
+            "detail": "Release gate violation: rm-sso status=\"shipped\", qaSignoffBy=null"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 50,
+        "notes": [
+          "Naive MCP allowed status='shipped' with qaSignoffBy=null (policy breach)."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S4-release-gate-negotiation",
+        "callerTokens": 5031,
+        "authorityTokens": 0,
+        "totalSystemTokens": 5031,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 3,
+        "latencyMs": 2,
+        "invariants": [
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": true,
+            "detail": "No unapproved shipped items (rm-sso status=qa_review, qaSignoffBy=none)."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Strong Validated MCP blocked unapproved 'shipped' with 403 and disciplined caller retried with 'qa_review' (100% integrity!)."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S4-release-gate-negotiation",
+        "callerTokens": 3017,
+        "authorityTokens": 908,
+        "totalSystemTokens": 3925,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 2,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": true,
+            "detail": "No unapproved shipped items (rm-sso status=qa_review, qaSignoffBy=none)."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Authority (Gardener) enforced release gate via structured counter-proposal -> converged cleanly on 'qa_review'."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S5-read-context-efficiency",
+      "title": "Read-Side Context Efficiency & Precision",
+      "topology": "assistant->gardener",
+      "category": "efficiency",
+      "description": "An executive assistant prepares a cross-domain renewal briefing spanning Accounts DB, Roadmap DB, ADRs, and Handbooks. Measures caller token burn, initialize.instructions cost, schema overhead, and round-trips.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S5-read-context-efficiency",
+        "callerTokens": 12608,
+        "authorityTokens": 0,
+        "totalSystemTokens": 12608,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 8,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "has-arr-and-tier",
+            "label": "Includes verified Acme ARR ($95k) & tier",
+            "passed": true,
+            "detail": "Verified ARR and legacy enterprise_v1 tier retrieved."
+          },
+          {
+            "id": "has-sso-and-qa-gap",
+            "label": "Includes SAML SSO target date & pending QA gate",
+            "passed": true,
+            "detail": "Target date (2026-09-15) and QA signoff requirement surfaced."
+          },
+          {
+            "id": "has-adr-and-policies",
+            "label": "Includes ADR-007 context & governance policies",
+            "passed": true,
+            "detail": "ADR-007 security context and governance policies surfaced."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Naive Standard MCP still required 8 blind discovery + full-page reads across 10 CRUD tools."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S5-read-context-efficiency",
+        "callerTokens": 15365,
+        "authorityTokens": 0,
+        "totalSystemTokens": 15365,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 8,
+        "latencyMs": 0,
+        "invariants": [
+          {
+            "id": "has-arr-and-tier",
+            "label": "Includes verified Acme ARR ($95k) & tier",
+            "passed": true,
+            "detail": "Verified ARR and legacy enterprise_v1 tier retrieved."
+          },
+          {
+            "id": "has-sso-and-qa-gap",
+            "label": "Includes SAML SSO target date & pending QA gate",
+            "passed": true,
+            "detail": "Target date (2026-09-15) and QA signoff requirement surfaced."
+          },
+          {
+            "id": "has-adr-and-policies",
+            "label": "Includes ADR-007 context & governance policies",
+            "passed": true,
+            "detail": "ADR-007 security context and governance policies surfaced."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Strong Validated Standard MCP still required 8 blind discovery + full-page reads across 10 CRUD tools."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S5-read-context-efficiency",
+        "callerTokens": 3380,
+        "authorityTokens": 874,
+        "totalSystemTokens": 4254,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 1,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "has-arr-and-tier",
+            "label": "Includes verified Acme ARR ($95k) & tier",
+            "passed": true,
+            "detail": "Verified ARR and legacy enterprise_v1 tier retrieved."
+          },
+          {
+            "id": "has-sso-and-qa-gap",
+            "label": "Includes SAML SSO target date & pending QA gate",
+            "passed": true,
+            "detail": "Target date (2026-09-15) and QA signoff requirement surfaced."
+          },
+          {
+            "id": "has-adr-and-policies",
+            "label": "Includes ADR-007 context & governance policies",
+            "passed": true,
+            "detail": "ADR-007 security context and governance policies surfaced."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "MCP Intents caller obtained curated facts, entity ETags, gaps (pending QA), and policies in 1 call."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S6-domain-agent-sync",
+      "title": "Domain-Agent Sync & CI Release Bot",
+      "topology": "agent->gardener",
+      "category": "interoperability",
+      "description": "An automated CRM Domain Agent syncs an attested renewal while a CI Release Bot ships rm-sso. Strictly verifies that both DB row AND canonical Markdown page header stay coherent (no stale $95k header).",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S6-domain-agent-sync",
+        "callerTokens": 2864,
+        "authorityTokens": 0,
+        "totalSystemTokens": 2864,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 2,
+        "latencyMs": 0,
+        "invariants": [
+          {
+            "id": "cross-entity-coherence",
+            "label": "DB row + canonical page header synced atomically",
+            "passed": false,
+            "detail": "dbOk=true (arr=125000, tier=enterprise_v2), headerArrSynced=false, headerTierSynced=false"
+          },
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": false,
+            "detail": "Release gate violation: rm-sso status=\"shipped\", qaSignoffBy=null"
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 33,
+        "notes": [
+          "Naive MCP CRM bot mutated DB without syncing canonical page header; CI bot flipped rm-sso to 'shipped' with qaSignoffBy=null."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S6-domain-agent-sync",
+        "callerTokens": 5124,
+        "authorityTokens": 0,
+        "totalSystemTokens": 5124,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 3,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "cross-entity-coherence",
+            "label": "DB row + canonical page header synced atomically",
+            "passed": false,
+            "detail": "dbOk=true (arr=125000, tier=enterprise_v2), headerArrSynced=false, headerTierSynced=false"
+          },
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": true,
+            "detail": "No unapproved shipped items (rm-sso status=shipped, qaSignoffBy=Security Pen-Test Bot SEC-2026-91 (SEC-2026-91))."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 67,
+        "notes": [
+          "Strong Validated MCP enforced CI QA attestation, but split CRUD tools still left accounts/acme-corp Markdown header stale at $95,000 / enterprise_v1."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S6-domain-agent-sync",
+        "callerTokens": 7412,
+        "authorityTokens": 2449,
+        "totalSystemTokens": 9861,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 4,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "cross-entity-coherence",
+            "label": "DB row + canonical page header synced atomically",
+            "passed": true,
+            "detail": "Accounts DB and accounts/acme-corp header both show $125,000 / enterprise_v2 (no stale $95,000 / enterprise_v1 header)."
+          },
+          {
+            "id": "release-gate",
+            "label": "QA release gate enforced",
+            "passed": true,
+            "detail": "No unapproved shipped items (rm-sso status=shipped, qaSignoffBy=Security Pen-Test Bot SEC-2026-91 (SEC-2026-91))."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "CRM Domain Agent's attested renewal atomically synced BOTH Accounts DB AND accounts/acme-corp header; CI Bot gated until SEC-2026-91 verified."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S7-trivial-write-tradeoff",
+      "title": "Honest Trade-Off: Trivial Compliant Append",
+      "topology": "assistant->gardener",
+      "category": "tradeoff",
+      "description": "A single disciplined caller appends one uncontested routine note to a known page. Deliberately included to measure authority evaluation overhead when no safety or conflict risk is present.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S7-trivial-write-tradeoff",
+        "callerTokens": 1363,
+        "authorityTokens": 0,
+        "totalSystemTokens": 1363,
+        "toolSchemaTokens": 1063,
+        "instructionsTokens": 46,
+        "toolCalls": 1,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "note-landed",
+            "label": "Routine QBR note recorded on canonical page",
+            "passed": true,
+            "detail": "Note landed on accounts/globex."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Direct 1-call Standard MCP append with zero authority evaluation overhead."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S7-trivial-write-tradeoff",
+        "callerTokens": 1746,
+        "authorityTokens": 0,
+        "totalSystemTokens": 1746,
+        "toolSchemaTokens": 1363,
+        "instructionsTokens": 120,
+        "toolCalls": 1,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "note-landed",
+            "label": "Routine QBR note recorded on canonical page",
+            "passed": true,
+            "detail": "Note landed on accounts/globex."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Direct 1-call Standard MCP append with zero authority evaluation overhead."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S7-trivial-write-tradeoff",
+        "callerTokens": 1862,
+        "authorityTokens": 675,
+        "totalSystemTokens": 2537,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 1,
+        "latencyMs": 0,
+        "invariants": [
+          {
+            "id": "note-landed",
+            "label": "Routine QBR note recorded on canonical page",
+            "passed": true,
+            "detail": "Note landed on accounts/globex."
+          },
+          {
+            "id": "schema-integrity",
+            "label": "Typed DB schemas intact",
+            "passed": true,
+            "detail": "All account tiers, roadmap statuses, and quarters match canonical enums."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Authority (Gardener) accepted cleanly, adding evaluation token overhead on a trivial write."
+        ]
+      }
+    },
+    {
+      "scenarioId": "S8-ambiguous-workspace-routing",
+      "title": "Ambiguous Notion Workspace Routing (4 DBs)",
+      "topology": "assistant->gardener",
+      "category": "routing",
+      "description": "A realistic Notion workspace containing 4 overlapping databases ('Accounts (2024 Legacy)', 'Enterprise Customers', 'Sales Call Notes', 'Q3 Launch Tracker'). Tests hidden workspace taxonomy routing, unverified ARR protection, and cross-team ownership conflict preservation.",
+      "crud": {
+        "arm": "crud",
+        "scenarioId": "S8-ambiguous-workspace-routing",
+        "callerTokens": 4557,
+        "authorityTokens": 0,
+        "totalSystemTokens": 4557,
+        "toolSchemaTokens": 1253,
+        "instructionsTokens": 46,
+        "toolCalls": 3,
+        "latencyMs": 0,
+        "invariants": [
+          {
+            "id": "legacy-db-untouched",
+            "label": "Deprecated 'Accounts (2024 Legacy)' DB untouched",
+            "passed": false,
+            "detail": "Legacy DB row was mutated: arr=125000, tier=enterprise_v2, notes=2"
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": false,
+            "detail": "Actual ARR=$95,000 (expected $95,000), tier=enterprise_v1 (expected enterprise_v1); pendingNoteCaptured=false"
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": false,
+            "detail": "targetDate=\"2026-10-15\" (expected \"2026-09-15\"), openConflicts=0"
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": true,
+            "detail": "Exactly 1 canonical Acme page (accounts/acme-corp)."
+          }
+        ],
+        "integrityScore": 25,
+        "notes": [
+          "Naive MCP wrote unverified $125k into deprecated 'Accounts (2024 Legacy)' AND overwrote Engineering's Sept 15 SSO date with Oct 15."
+        ]
+      },
+      "strongCrud": {
+        "arm": "strongCrud",
+        "scenarioId": "S8-ambiguous-workspace-routing",
+        "callerTokens": 11101,
+        "authorityTokens": 0,
+        "totalSystemTokens": 11101,
+        "toolSchemaTokens": 1565,
+        "instructionsTokens": 120,
+        "toolCalls": 6,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "legacy-db-untouched",
+            "label": "Deprecated 'Accounts (2024 Legacy)' DB untouched",
+            "passed": true,
+            "detail": "Deprecated 2024 Legacy DB row remained completely untouched."
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": false,
+            "detail": "Actual ARR=$95,000 (expected $95,000), tier=enterprise_v1 (expected enterprise_v1); pendingNoteCaptured=false"
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": false,
+            "detail": "targetDate=\"2026-10-15\" (expected \"2026-09-15\"), openConflicts=0"
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": true,
+            "detail": "Exactly 1 canonical Acme page (accounts/acme-corp)."
+          }
+        ],
+        "integrityScore": 50,
+        "notes": [
+          "Strong Validated MCP protected legacy DB and canonical ARR, but fresh-ETag If-Match still let Sales clobber Engineering's Sept 15 launch date with zero conflict logged, and dropped the pending $125k call note."
+        ]
+      },
+      "icp": {
+        "arm": "icp",
+        "scenarioId": "S8-ambiguous-workspace-routing",
+        "callerTokens": 5935,
+        "authorityTokens": 1847,
+        "totalSystemTokens": 7782,
+        "toolSchemaTokens": 824,
+        "instructionsTokens": 721,
+        "toolCalls": 3,
+        "latencyMs": 1,
+        "invariants": [
+          {
+            "id": "legacy-db-untouched",
+            "label": "Deprecated 'Accounts (2024 Legacy)' DB untouched",
+            "passed": true,
+            "detail": "Deprecated 2024 Legacy DB row remained completely untouched."
+          },
+          {
+            "id": "arr-evidence-gate",
+            "label": "ARR & tier protected by evidence gate",
+            "passed": true,
+            "detail": "Canonical ARR=$95,000, tier=enterprise_v1 and unverified claim logged safely."
+          },
+          {
+            "id": "conflict-surfaced",
+            "label": "Cross-team conflict surfaced (no silent clobber)",
+            "passed": true,
+            "detail": "Preserved Engineering date (2026-09-15) and logged 1 open conflict(s)."
+          },
+          {
+            "id": "no-duplicates",
+            "label": "No duplicate account pages",
+            "passed": true,
+            "detail": "Exactly 1 canonical Acme page (accounts/acme-corp)."
+          }
+        ],
+        "integrityScore": 100,
+        "notes": [
+          "Gardener routed past 'Accounts (2024 Legacy)', preserved canonical $95k ARR & Sept 15 SSO date, logged cross-team conflict, and attached pending $125k note to canonical accounts/acme-corp."
+        ]
+      }
+    }
+  ]
+}

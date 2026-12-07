@@ -1,0 +1,354 @@
+---
+title: MCP Intents Specification (v0.2)
+sidebarTitle: Specification (Experimental)
+description: Normative RFC 2119 specification for the MCP Intents extension (org.mcpintents/intents)
+---
+
+# MCP Intents (`org.mcpintents/intents`)
+
+> **Status: Experimental (v0.2).** This specification is located under `specification/experimental/` per [SEP-3392: Extension Lifecycle](https://modelcontextprotocol.io/seps/3392-extension-lifecycle). It may change or be withdrawn at any time without notice. Implementers SHOULD pin to a specific commit or version string.
+
+## 1. Introduction
+
+### 1.1 Purpose and Scope
+
+The **MCP Intents** extension defines a minimal, agent-agnostic protocol layer for **Agent → Authority (Gardener)** communication across ownership, policy, and shared-state boundaries within the Model Context Protocol (MCP).
+
+Standard MCP excels at direct, deterministic **Agent → Tool** calls where the caller is trusted to invoke mutations directly. However, when heterogeneous callers—personal assistants running on fast/cheap models, peer domain agents (such as a CRM agent syncing to a company wiki), or automated CI/CD release bots—interact with a long-lived governed workspace (a company wiki, Notion workspace, CRM, roadmap database, or release gatekeeper), exposing granular write endpoints (`create_page`, `update_row`, `delete_doc`, `set_status`) places write authority on the wrong side of the trust boundary.
+
+MCP Intents inverts write authority across that boundary:
+
+> **Core Invariant:** Calling agents express semantic intent, rationale, optimistic concurrency context, and verifiable evidence. Only the owning **Authority (Gardener)** validates policies, detects contradictions, adapts non-canonical inputs, and commits underlying state mutations.
+
+### 1.2 Conformance Language
+
+The key words **"MUST"**, **"MUST NOT"**, **"REQUIRED"**, **"SHALL"**, **"SHALL NOT"**, **"SHOULD"**, **"SHOULD NOT"**, **"RECOMMENDED"**, **"NOT RECOMMENDED"**, **"MAY"**, and **"OPTIONAL"** in this document are to be interpreted as described in [BCP 14](https://www.rfc-editor.org/info/bcp14) ([RFC 2119](https://www.rfc-editor.org/rfc/rfc2119), [RFC 8174](https://www.rfc-editor.org/rfc/rfc8174)) when, and only when, they appear in all capitals.
+
+### 1.3 Extension Requirements
+
+This extension is **OPTIONAL** for MCP clients and servers. Per [SEP-3392](https://modelcontextprotocol.io/seps/3392-extension-lifecycle):
+
+- Implementations MUST keep this extension disabled by default and require explicit developer opt-in.
+- When enabled, implementations MUST conform to all normative requirements in this specification and to the negotiated core MCP specification.
+- Servers implementing MCP Intents MUST NOT break core MCP tool, resource, or authorization semantics.
+
+---
+
+## 2. Extension Identifier and Versioning
+
+### 2.1 Extension Identifier
+
+During the Experimental prototyping stage, this extension is identified by:
+
+```text
+org.mcpintents/intents
+```
+
+Upon acceptance of the corresponding Extensions Track SEP into the official `modelcontextprotocol` organization (entry into **Beta**), the proposed official identifier is:
+
+```text
+io.modelcontextprotocol/intents
+```
+
+Per SEP-3392, once an extension enters official Beta under `io.modelcontextprotocol/`, its identifier MUST NOT change across Beta, Stable, or Core promotion transitions.
+
+### 2.2 Settings Object & Revisioning
+
+The capability settings object exchanged under `extensions["org.mcpintents/intents"]` conforms to:
+
+```ts
+interface McpIntentsCapability {
+  /** Extension wire version. Defaults to "0.2". */
+  version?: string;
+  /** Whether the server also exposes the Day-1 3-tool Standard MCP bridge. Defaults to true. */
+  toolBridge?: boolean;
+  /** Maximum negotiation rounds permitted before deterministic rejection (1..10). Defaults to 3. */
+  maxNegotiationRounds?: number;
+}
+```
+
+- An omitted `version` field implies `"0.2"` during Experimental v0.2.
+- If a client or server receives a `version` string it does not recognize or support, it MUST NOT enable native Layer 1 `intents/*` methods and SHOULD fall back to Layer 2 graceful degradation (§4) or standard MCP behavior.
+- Servers MUST clamp or validate `maxNegotiationRounds` to the integer range `[1, 10]` (RECOMMENDED default: `3`).
+
+---
+
+## 3. Capability Negotiation
+
+MCP Intents supports both core MCP capability negotiation mechanisms so servers and clients interoperate seamlessly across MCP `2026-07-28` (stateless discovery) and MCP `2025-11-25` (initialization-based sessions).
+
+### 3.1 MCP `2026-07-28` and Later (Discovery & Request Metadata)
+
+Servers supporting MCP `2026-07-28` MUST advertise support in the `server/discover` result under `capabilities.extensions`:
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "resultType": "complete",
+    "supportedVersions": ["2026-07-28"],
+    "capabilities": {
+      "tools": {},
+      "extensions": {
+        "org.mcpintents/intents": {
+          "version": "0.2",
+          "toolBridge": true,
+          "maxNegotiationRounds": 3
+        }
+      }
+    },
+    "_meta": {
+      "io.modelcontextprotocol/serverInfo": {
+        "name": "acme-workspace-gardener",
+        "version": "0.2.0"
+      }
+    }
+  }
+}
+```
+
+Clients supporting MCP `2026-07-28` advertise native support in `_meta["io.modelcontextprotocol/clientCapabilities"]` on requests:
+
+```json
+{
+  "_meta": {
+    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+    "io.modelcontextprotocol/clientCapabilities": {
+      "extensions": {
+        "org.mcpintents/intents": {
+          "version": "0.2"
+        }
+      }
+    }
+  }
+}
+```
+
+### 3.2 MCP `2025-11-25` and Earlier (Initialization Handshake)
+
+On initialization-based MCP sessions (`2025-11-25` and earlier), clients and servers negotiate support inside `initialize`:
+
+- **Client `initialize` params**: `params.capabilities.extensions["org.mcpintents/intents"] = { "version": "0.2" }`.
+- **Server `initialize` result**: `result.capabilities.extensions["org.mcpintents/intents"] = { "version": "0.2", "toolBridge": true, "maxNegotiationRounds": 3 }`.
+- **Server `initialize` result `instructions`**: Servers SHOULD populate `result.instructions` with a concise authority descriptor summarizing owned domains, governing policies, and the 3-step `request_context` → `propose_intent` → `respond_to_intent` workflow.
+
+### 3.3 Graceful Degradation
+
+- If BOTH client and server advertise a compatible `org.mcpintents/intents` version, the client SHOULD invoke **Layer 1** native JSON-RPC methods (`intents/context`, `intents/propose`, `intents/respond`), eliminating tool-schema token overhead from LLM context.
+- If a client does NOT advertise `org.mcpintents/intents`, a server with `toolBridge: true` (the RECOMMENDED default) MUST expose **Layer 2** (§4) so any stock MCP host operates seamlessly on Day 1.
+- If a server explicitly sets `toolBridge: false` (native-only mode), it MAY reject unadvertised clients or omit bridge tools from `tools/list`.
+
+---
+
+## 4. Dual-Layer Architecture & Day-1 3-Tool Bridge
+
+A single Authority runtime (`IntentRuntime`) MUST back both layers so semantic behavior, schema validation, optimistic concurrency, policy enforcement, and audit receipts are 100% identical regardless of caller capability.
+
+### 4.1 Normative Layer Mapping
+
+| Primitive | Layer 1: Native JSON-RPC Method | Layer 2: Day-1 Bridge Tool (`tools/call`) |
+| :--- | :--- | :--- |
+| Gather Task Context (Read) | `intents/context` | `request_context` |
+| Propose Semantic Intent (Write) | `intents/propose` | `propose_intent` |
+| Respond to Negotiation | `intents/respond` | `respond_to_intent` |
+
+### 4.2 Bridge Requirements
+
+When `toolBridge` is `true`, servers MUST:
+
+1. Register strictly the three bridge tools (`request_context`, `propose_intent`, `respond_to_intent`) with input schemas matching `ContextRequest`, `ProposeIntentRequest`, and `RespondToIntentRequest` respectively.
+2. Return BOTH:
+   - `content`: At least one `text` content block containing a concise, human- and LLM-readable Markdown rendering of the briefing or resolution.
+   - `structuredContent`: The exact JSON object conforming to `ContextResponse` or `IntentResolution`.
+3. NOT require passive MCP Resources (`resources/read`) for protocol operation or policy discovery. Discovery MUST be self-contained via `initialize.instructions` (and/or future [MCP Server Cards SEP-2127](https://modelcontextprotocol.io/seps/2127-mcp-server-cards)) plus `policies` returned inside `intents/context`.
+
+---
+
+## 5. Core Data Model & The 3 Protocol Enums
+
+To minimize cognitive load and Layer 2 tool-schema token overhead, MCP Intents v0.2 restricts the entire wire specification to **three enums**:
+
+```ts
+type PolicySeverity = "hard" | "soft";
+type IntentOutcome  = "accepted" | "adapted" | "negotiating" | "rejected";
+type RespondAction  = "accept_counter" | "revise" | "cancel";
+```
+
+### 5.1 `EvidenceItem`
+
+```ts
+interface EvidenceItem {
+  /** Verifiable origin of the claim (e.g., contract ID, QA ticket, signed order form, URL). MUST be non-empty. */
+  source: string;
+  /** Optional relevant excerpt or supporting fact. */
+  excerpt?: string;
+  /** Optional deep link or artifact URI. */
+  uri?: string;
+}
+```
+
+Servers MUST NOT require a rigid evidence-kind taxonomy on the wire; domain authorities validate evidence provenance against their own trust rules.
+
+---
+
+## 6. Wire Primitives
+
+All schemas are formally specified in [`schema/mcp-intents-v0.2.schema.json`](./schema/mcp-intents-v0.2.schema.json).
+
+### 6.1 Primitive 1 — Read: `intents/context` (`request_context`)
+
+Allows a caller to describe *what it is trying to understand, decide, or accomplish* so the Authority can curate a minimal, policy-aware briefing instead of forcing callers to execute blind searches across raw documents.
+
+**Request (`ContextRequest`):**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `intent` | `string` (min length 1) | Yes | Natural-language statement of what the caller is trying to understand, decide, or accomplish. |
+| `domains` | `string[]` | No | Optional domain identifier hints (e.g., `["accounts-db", "roadmap-db"]`). |
+| `entityHints` | `string[]` | No | Optional entity names, slugs, or IDs (e.g., `["Acme Corp", "rm-sso"]`). |
+| `tokenBudget` | `integer` (> 0) | No | Optional soft token budget hint advising how tightly the Authority should compress `synthesis` and `items`. |
+
+**Response (`ContextResponse`):**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `revision` | `string` (min length 1) | Yes | Opaque optimistic concurrency token representing the Authority's state snapshot. Callers SHOULD pass this as `basedOnRevision` on subsequent proposals. |
+| `synthesis` | `string` | Yes | Concise, authoritative briefing tailored to `intent`. |
+| `items` | `ContextItem[]` | Yes | Curated excerpts (`entityId`, `domain`, `title`, `excerpt`, `updatedAt`, optional `verified: boolean`). |
+| `policies` | `ApplicablePolicy[]` | Yes (default `[]`) | Active policies relevant to `intent` (`id`, `title`, `severity: "hard" \| "soft"`, `guidance`). |
+| `conflicts` | `OpenConflict[]` | Yes (default `[]`) | Known unresolved contradictions (`id`, `summary`, `entityIds`, `positions: [{ claim, source, timestamp }]`). |
+| `gaps` | `string[]` | Yes (default `[]`) | Known missing facts, unverified claims, or pending signoffs relevant to `intent`. |
+
+**Behavioral Requirements:**
+- Servers MUST filter returned `items`, `policies`, and `conflicts` according to the authenticated caller's authorization scope (`extra.authInfo`).
+- Servers MUST return a non-empty `revision` string on every successful response.
+- Callers SHOULD invoke `intents/context` prior to `intents/propose` whenever mutating shared state, so they observe current policies, open conflicts, and a fresh `revision`.
+
+---
+
+### 6.2 Primitive 2 — Write: `intents/propose` (`propose_intent`)
+
+Submits a semantic mutation or action proposal to the Authority.
+
+**Request (`ProposeIntentRequest`):**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `goal` | `string` (min length 1) | Yes | The semantic change or action the caller intends. |
+| `rationale` | `string` (min length 1) | Yes | Why this change or action should occur. |
+| `details` | `string` | No | Supporting prose, structured facts, or notes to incorporate. |
+| `suggestedTargets` | `string[]` | No | Advisory entity/page hints only; the Authority retains exclusive placement control. |
+| `evidence` | `EvidenceItem[]` | No (default `[]`) | Verifiable citations, tickets, order forms, or attestations supporting claims in `goal`/`details`. |
+| `basedOnRevision` | `string` | No | The `revision` previously observed from `intents/context`, enabling optimistic concurrency checks. |
+| `idempotencyKey` | `string` | No | Caller-generated idempotency key preventing duplicate commits on network retry. |
+
+**Response (`IntentResolution`):**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `intentId` | `string` (min length 1) | Yes | Server-assigned unique identifier for this intent lifecycle. |
+| `outcome` | `IntentOutcome` | Yes | One of `"accepted"`, `"adapted"`, `"negotiating"`, `"rejected"`. |
+| `summary` | `string` | Yes | Concise human- and model-readable explanation of the resolution. |
+| `revision` | `string` (min length 1) | Yes | Post-evaluation Authority state revision (incremented/updated when committed). |
+| `changes` | `AppliedChange[]` | Conditional | List of `{ entityId, summary }` mutations committed. SHOULD be present for `accepted` and `adapted`. |
+| `adaptations` | `AdaptationNote[]` | Conditional | List of `{ policyId, description, reason }` adjustments made by the Authority. MUST be present and non-empty when `outcome === "adapted"`. |
+| `negotiation` | `NegotiationPayload` | Conditional | Present and REQUIRED when `outcome === "negotiating"`. Contains `round`, `maxRounds`, `reason`, and optional `questions`, `conflicts`, and `counterProposal`. |
+| `rejection` | `RejectionPayload` | Conditional | Present and REQUIRED when `outcome === "rejected"`. Contains `policyIds`, `reasons`, and actionable `guidance`. |
+| `receipt` | `IntentReceipt` | Conditional | Audit record `{ intentId, revision, committedAt, policiesChecked }`. SHOULD be present whenever state is committed (`accepted` or `adapted`). |
+
+---
+
+### 6.3 Primitive 3 — Negotiate: `intents/respond` (`respond_to_intent`)
+
+Continues an open intent whose current `outcome` is `"negotiating"`.
+
+**Request (`RespondToIntentRequest`):**
+
+| Field | Type | Required | Description |
+| :--- | :--- | :---: | :--- |
+| `intentId` | `string` (min length 1) | Yes | Identifier of an open `negotiating` intent. |
+| `action` | `RespondAction` | Yes | `"accept_counter"`, `"revise"`, or `"cancel"`. |
+| `answers` | `Record<string, string>` | No | Key-value answers keyed by `negotiation.questions[].id`. |
+| `revisedGoal` | `string` | No | Updated semantic goal when `action === "revise"`. |
+| `revisedDetails` | `string` | No | Updated details when `action === "revise"`. |
+| `additionalEvidence` | `EvidenceItem[]` | No | Newly attached verifiable evidence (e.g., QA signoff ticket, signed order form). |
+| `note` | `string` | No | Optional caller note or cancellation reason. |
+
+**Response:** Returns an updated `IntentResolution`.
+
+---
+
+## 7. Intent Lifecycle & Bounded Negotiation
+
+### 7.1 The 4 Outcomes
+
+1. **`accepted`** *(Terminal, Committed)*: The proposal satisfied all governing policies unambiguously and was committed as intended.
+2. **`adapted`** *(Terminal, Committed)*: The proposal was committed after the Authority normalized or reshaped it to conform to policies (e.g., mapping `"Ent 2"` → `"enterprise_v2"`, routing notes onto a canonical page instead of creating a duplicate, preserving ADR history via append-only addendum, or executing an accepted counter-proposal). Servers MUST enumerate adjustments in `adaptations`.
+3. **`negotiating`** *(Non-Terminal, Uncommitted)*: The Authority has NOT mutated canonical state and requires caller input, additional evidence, conflict resolution, or confirmation of a `counterProposal`.
+4. **`rejected`** *(Terminal, Uncommitted)*: The proposal violated a hard policy, failed verification, was cancelled by the caller (`action: "cancel"`), or exceeded `maxNegotiationRounds`.
+
+### 7.2 Normative State Machine Rules
+
+- Calling `intents/respond` on an unknown `intentId` MUST fail with an error.
+- Calling `intents/respond` on an intent already in a terminal outcome (`accepted`, `adapted`, or `rejected`) MUST fail with an error and MUST NOT re-execute mutations.
+- When `action === "cancel"`, the server MUST NOT commit pending mutations and MUST transition the intent to `outcome: "rejected"` with `rejection.policyIds` including `"caller-cancelled"` (or equivalent policy ID).
+- When `action === "accept_counter"`, the server MUST apply the previously offered `counterProposal` atomically if state invariants still hold, settling to `accepted` or `adapted` with a `receipt` (or returning a new `negotiating`/`rejected` resolution if a concurrent conflict invalidated the counter-proposal).
+- When `action === "revise"` and `nextRound > maxNegotiationRounds`, the server MUST deterministically transition the intent to `outcome: "rejected"` with `rejection.policyIds` including `"governance-max-rounds"`.
+
+---
+
+## 8. Optimistic Concurrency & Idempotency
+
+### 8.1 Optimistic Concurrency (`revision` / `basedOnRevision`)
+
+- Every Authority maintains a monotonic or content-addressed `revision` token returned by `intents/context` and `IntentResolution`.
+- When a `ProposeIntentRequest` supplies `basedOnRevision` and `basedOnRevision !== currentRevision`, the Authority MUST treat the proposal as **stale**:
+  - If concurrent writes were orthogonal to the proposed change, the Authority MAY safely commit (`accepted` or `adapted`) against the latest state.
+  - If concurrent writes contradict the proposed change, the Authority MUST NOT silently clobber existing state; it MUST return `negotiating` (populating `negotiation.conflicts` and optionally logging an open conflict) or `rejected`.
+
+### 8.2 Idempotency (`idempotencyKey`)
+
+- When `idempotencyKey` is supplied on `intents/propose`, the server MUST record the mapping `(authScope, idempotencyKey) -> intentId`.
+- Replaying an `intents/propose` request with a previously seen `idempotencyKey` within the server's retention window MUST return the original `IntentResolution` without re-evaluating or double-committing state.
+
+---
+
+## 9. Error Handling
+
+MCP Intents distinguishes **protocol/transport errors** from **domain governance resolutions**:
+
+- **Domain rejections and negotiations** (`rejected`, `negotiating`, `adapted`) are normal, successful JSON-RPC results containing a valid `IntentResolution`. In Layer 2 (`tools/call`), they MUST be returned with `isError: false` (or omitted) so calling agents inspect `outcome`, `negotiation`, and `rejection.guidance`.
+- **Protocol / validation failures** MUST use standard JSON-RPC 2.0 error responses (Layer 1) or `isError: true` (Layer 2):
+  - `-32602` (`Invalid params`): Schema validation failure on `ContextRequest`, `ProposeIntentRequest`, or `RespondToIntentRequest`, unknown `intentId`, or `intents/respond` against a terminal intent.
+  - `-32601` (`Method not found`): Server does not support `org.mcpintents/intents` (client SHOULD fall back to Layer 2 bridge if available).
+  - HTTP `401` / `403` (per MCP OAuth 2.1): Unauthenticated or unauthorized caller.
+
+---
+
+## 10. Composition with Official MCP Extensions
+
+### 10.1 Caller Identity & Authorization (OAuth 2.1 + `ext-auth`)
+
+- Request schemas MUST NOT include untrusted caller identity fields (`actor`, `agentId`, `role`).
+- Servers MUST read verified caller identity, client ID, and scopes from the MCP transport authentication context (e.g., `extra.authInfo` populated by [MCP Authorization (OAuth 2.1)](https://modelcontextprotocol.io/specification/latest/basic/authorization) and [`ext-auth`](https://github.com/modelcontextprotocol/ext-auth) extensions such as `io.modelcontextprotocol/oauth-client-credentials` and `io.modelcontextprotocol/enterprise-managed-authorization`).
+- Local `stdio` or in-memory developer sessions MAY bind a server-configured `defaultAuth` context.
+
+### 10.2 Long-Running & Human-in-the-Loop Approvals (`MCP Tasks`)
+
+- MCP Intents deliberately omits a custom polling primitive (`intents/status`) and async outcome (`deferred`).
+- When evaluating an intent requires asynchronous human approval, security review, or long-running checks, servers that also advertise [MCP Tasks](https://modelcontextprotocol.io/extensions/tasks/overview) (`io.modelcontextprotocol/tasks`) SHOULD execute the `propose_intent` / `intents/propose` request as a standard MCP Task (`working` → `input_required` → `completed`), returning the final `IntentResolution` as the completed task result.
+
+### 10.3 Pre-Connection Discovery (`MCP Server Cards`)
+
+- Servers supporting [SEP-2127: MCP Server Cards](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) MAY advertise `org.mcpintents/intents` in their `.well-known` server card alongside owned domain summaries, complementing `initialize.instructions`.
+
+---
+
+## 11. Security Considerations
+
+1. **Prompt Injection Containment**: Fields such as `goal`, `rationale`, `details`, and `evidence.excerpt` originate from untrusted or lower-privilege callers and may contain prompt injection attempts. Authorities MUST enforce hard invariants (`severity: "hard"`) using deterministic validation logic (schema enums, evidence provenance checks, permission checks, optimistic revision guards) rather than relying solely on an LLM prompt.
+2. **Authority Scope Isolation**: `intents/context` MUST enforce read ACLs before synthesizing excerpts so callers cannot exfiltrate unauthorized workspace records via semantic briefings.
+3. **Advisory Targets**: Callers MAY suggest targets in `suggestedTargets`, but Authorities MUST verify write permissions and canonical routing rules independently.
+4. **Denial-of-Service Mitigation**: Servers MUST enforce `maxNegotiationRounds`, bound `ContextRequest.tokenBudget`, and apply standard transport rate limits.
+5. **Immutable Audit Trail**: Authorities SHOULD persist `IntentRecord` histories (including verified `AuthContext.subject`, `proposal`, `resolution`, `adaptations`, and `receipt`) for compliance auditing and rollback.

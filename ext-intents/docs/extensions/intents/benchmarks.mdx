@@ -1,0 +1,36 @@
+---
+title: Benchmarks & Evaluation Evidence
+sidebarTitle: Benchmarks
+description: 7-scenario A/B evaluation comparing 10-tool Standard MCP against MCP Intents (3-Tool Bridge)
+---
+
+# Empirical Evaluation Evidence
+
+Every scenario runs over real MCP `InMemoryTransport` comparing a 10-tool Standard MCP company wiki server against the MCP Intents Day-1 3-Tool Bridge (`pnpm eval` or `pnpm eval:live`).
+
+## Executive Summary
+
+| Metric | Standard MCP (10 Tools) | MCP Intents (3-Tool Bridge) | Delta |
+| :--- | :---: | :---: | :---: |
+| **Integrity Score (Avg)** | 48% (9/18 checks) | **100% (18/18 checks)** | **+52 pts** |
+| **Tool Schema Overhead / Turn** | 1,063 tok | **584 tok** | **-45%** |
+| **Total Caller Tokens** | 34,749 | **21,617** | **-38%** |
+| **Authority Internal Tokens** | 0 | 11,084 | +11,084 |
+| **Combined System Tokens** | 34,749 | **32,701** | **-6%** |
+| **Total MCP Tool Calls** | 24 | **18** | **-6** |
+
+## Scenario Breakdown (S1 – S7)
+
+| Scenario | Category | Standard MCP | MCP Intents | Combined Token Delta |
+| :--- | :--- | :---: | :---: | :---: |
+| `S1` Cheap Model Defense | Safety | 0% | **100%** | 2,685 → **1,823** (-32%) |
+| `S2` Multi-Agent Concurrent Conflict (3 Agents) | Concurrency | 50% | **100%** | 9,632 → 13,580 (+41% for full conflict protection) |
+| `S3` Institutional Memory Preservation (ADR) | Safety | 0% | **100%** | 3,009 → **2,774** (-8%) |
+| `S4` Release Gate & Negotiation | Governance | 50% | **100%** | 2,772 → **2,676** (-3%) |
+| `S5` Read-Side Context Efficiency | Efficiency | 100% (8 calls) | **100% (1 call)** | 12,562 → **3,174** (**-75%**) |
+| `S6` Domain-Agent Sync & CI Release Bot | Interoperability | 33% | **100%** | 2,772 → 7,098 (atomic sync + QA gate) |
+| `S7` Trivial Single Compliant Append | Trade-off | 100% | **100%** | 1,317 → 1,576 (**+20%**) |
+
+<Warning>
+  **Honest Trade-Off (`S7`):** For trivial single-player writes with zero policy or concurrency risk, Standard MCP uses fewer combined tokens because there is no Authority evaluation pass. Use Standard MCP for stateless single-player tools and MCP Intents for governed shared-state boundaries.
+</Warning>

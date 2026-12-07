@@ -1,0 +1,73 @@
+{
+  "description": "MCP 2026-07-28 capability negotiation for org.mcpintents/intents (stateless server/discover + _meta clientCapabilities)",
+  "steps": [
+    {
+      "label": "1. Client discovers server capabilities (server/discover)",
+      "direction": "client -> server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "server/discover",
+        "params": {}
+      }
+    },
+    {
+      "label": "2. Server advertises org.mcpintents/intents v0.2 alongside toolBridge: true",
+      "direction": "server -> client",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "result": {
+          "resultType": "complete",
+          "supportedVersions": ["2026-07-28"],
+          "capabilities": {
+            "tools": {},
+            "extensions": {
+              "org.mcpintents/intents": {
+                "version": "0.2",
+                "toolBridge": true,
+                "maxNegotiationRounds": 3
+              }
+            }
+          },
+          "_meta": {
+            "io.modelcontextprotocol/serverInfo": {
+              "name": "acme-workspace-gardener",
+              "version": "0.2.0"
+            }
+          },
+          "ttlMs": 3600000,
+          "cacheScope": "public"
+        }
+      }
+    },
+    {
+      "label": "3. Intent-aware client invokes native Layer 1 intents/context with clientCapabilities in _meta",
+      "direction": "client -> server",
+      "message": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "intents/context",
+        "params": {
+          "intent": "Prepare Acme Corp Q4 renewal briefing and check SAML SSO launch readiness",
+          "domains": ["accounts-db", "roadmap-db", "adrs"],
+          "entityHints": ["Acme Corp", "rm-sso"],
+          "_meta": {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {
+              "extensions": {
+                "org.mcpintents/intents": {
+                  "version": "0.2"
+                }
+              }
+            },
+            "io.modelcontextprotocol/clientInfo": {
+              "name": "notion-agent-client",
+              "version": "1.0.0"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

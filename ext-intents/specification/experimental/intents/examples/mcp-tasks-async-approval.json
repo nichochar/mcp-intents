@@ -1,0 +1,90 @@
+{
+  "description": "Composing MCP Intents with official MCP Tasks (io.modelcontextprotocol/tasks) for asynchronous human-in-the-loop approval without inventing a duplicate polling protocol",
+  "composedExtensions": [
+    "org.mcpintents/intents",
+    "io.modelcontextprotocol/tasks"
+  ],
+  "steps": [
+    {
+      "step": 1,
+      "title": "Caller submits high-risk intent with MCP Task execution requested",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 40,
+        "method": "tools/call",
+        "params": {
+          "name": "propose_intent",
+          "arguments": {
+            "goal": "Archive deprecated Billing v1 handbook and redirect billing policies to Billing v2",
+            "rationale": "Finance completed Q4 billing migration",
+            "basedOnRevision": "v12",
+            "evidence": [
+              {
+                "source": "Finance Migration Checklist FIN-2026-88",
+                "excerpt": "100% of active customers migrated to Billing v2 as of 2026-12-01"
+              }
+            ]
+          },
+          "task": {
+            "ttl": 86400000
+          }
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 40,
+        "result": {
+          "task": {
+            "taskId": "task_9d4e2a1b",
+            "status": "input_required",
+            "statusMessage": "Waiting for VP Finance human approval on policy pol-handbook-archive",
+            "createdAt": "2026-12-07T04:00:00Z",
+            "pollInterval": 15000
+          }
+        }
+      }
+    },
+    {
+      "step": 2,
+      "title": "After human signoff, client retrieves the completed MCP Task result containing a standard IntentResolution",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 41,
+        "method": "tasks/result",
+        "params": {
+          "taskId": "task_9d4e2a1b"
+        }
+      },
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 41,
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Intent `int_0014_c7a209` -> **ACCEPTED** (revision: v13)\nApproved by VP Finance; archived Billing v1 handbook with redirect notice."
+            }
+          ],
+          "structuredContent": {
+            "intentId": "int_0014_c7a209",
+            "outcome": "accepted",
+            "revision": "v13",
+            "summary": "Approved by VP Finance; archived Billing v1 handbook with redirect notice.",
+            "changes": [
+              {
+                "entityId": "handbooks/billing-v1",
+                "summary": "Marked archived and added canonical pointer to handbooks/billing-v2."
+              }
+            ],
+            "receipt": {
+              "intentId": "int_0014_c7a209",
+              "revision": "v13",
+              "committedAt": "2026-12-07T04:18:12.000Z",
+              "policiesChecked": ["pol-handbook-archive", "pol-human-approval"]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

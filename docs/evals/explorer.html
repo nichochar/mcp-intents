@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MCP Intents vs. Standard MCP — Scenario Explorer</title>
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --surface-subtle: #f2efe8;
+    --ink: #1a1917;
+    --ink-secondary: #53504a;
+    --ink-muted: #847f77;
+    --hairline: #e5e1d8;
+    --accent: #4341b8;
+    --accent-soft: #ededfc;
+    --good: #0f7b55;
+    --good-soft: #e6f5ee;
+    --bad: #c03429;
+    --bad-soft: #fceceb;
+    --warn: #a65e08;
+    --code-bg: #efece4;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #121316;
+    --surface: #1a1c21;
+    --surface-subtle: #22252c;
+    --ink: #f1f0ec;
+    --ink-secondary: #b6b3aa;
+    --ink-muted: #7f7c75;
+    --hairline: #2a2d35;
+    --accent: #8f93ff;
+    --accent-soft: rgba(143, 147, 255, 0.14);
+    --good: #34d399;
+    --good-soft: rgba(52, 211, 153, 0.13);
+    --bad: #f87171;
+    --bad-soft: rgba(248, 113, 113, 0.14);
+    --warn: #fbbf24;
+    --code-bg: #242730;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121316;
+      --surface: #1a1c21;
+      --surface-subtle: #22252c;
+      --ink: #f1f0ec;
+      --ink-secondary: #b6b3aa;
+      --ink-muted: #7f7c75;
+      --hairline: #2a2d35;
+      --accent: #8f93ff;
+      --accent-soft: rgba(143, 147, 255, 0.14);
+      --good: #34d399;
+      --good-soft: rgba(52, 211, 153, 0.13);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.14);
+      --warn: #fbbf24;
+      --code-bg: #242730;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+    padding: 44px 24px 96px;
+  }
+
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  /* Masthead */
+  .masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .masthead h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .masthead p {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ink-secondary);
+    max-width: 62ch;
+  }
+
+  /* Tactile buttons */
+  .btn {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 8px;
+    padding: 7px 13px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: var(--ink-muted);
+  }
+  .btn:disabled { opacity: 0.38; cursor: default; }
+
+  /* Scenario selector buttons */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 36px;
+  }
+  .tab {
+    appearance: none;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 10px 11px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: inherit;
+    transition: border-color 0.12s, background 0.12s, transform 0.12s;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tab:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .tab.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .tab-id {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    justify-content: space-between;
+  }
+  .tab.active .tab-id { color: var(--accent); }
+  .tab-name {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab-scores {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-top: 2px;
+    color: var(--ink-muted);
+  }
+  .sc-bad { color: var(--bad); font-weight: 600; }
+  .sc-ok { color: var(--good); font-weight: 600; }
+
+  /* Active scenario header */
+  .scenario-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .scenario-head h2 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+  }
+  .scenario-meta {
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+  .pager {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pager-count {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    padding: 0 4px;
+  }
+
+  /* Video player */
+  .video-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #1a1917;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 14px 36px rgba(26, 25, 23, 0.12);
+  }
+  .video-frame video {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .video-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .chapters {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .chap-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--hairline);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-family: var(--font-mono);
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  .chap-btn:hover {
+    background: var(--surface-subtle);
+    color: var(--ink);
+  }
+  .chap-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .video-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .voice-note {
+    font-size: 12.5px;
+    color: var(--ink-muted);
+    font-family: var(--font-mono);
+  }
+  .voice-note strong {
+    color: var(--ink-secondary);
+    font-weight: 600;
+  }
+  .speed-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .speed-btn {
+    appearance: none;
+    background: transparent;
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-secondary);
+    cursor: pointer;
+  }
+  .speed-btn:hover { color: var(--ink); background: var(--surface-subtle); }
+  .speed-btn.active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  /* Open hairline-separated metrics strip */
+  .metrics-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 28px;
+    padding: 20px 0;
+    border-top: 1px solid var(--hairline);
+    border-bottom: 1px solid var(--hairline);
+  }
+  .metric-label {
+    font-size: 13px;
+    color: var(--ink-muted);
+    margin-bottom: 4px;
+  }
+  .metric-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .metric-sub {
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+    margin-top: 2px;
+  }
+
+  /* Editorial content sections */
+  .section {
+    margin-top: 40px;
+  }
+  .section h3 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin-bottom: 14px;
+  }
+  .lead-copy {
+    font-size: 15.5px;
+    line-height: 1.65;
+    color: var(--ink-secondary);
+    max-width: 74ch;
+  }
+
+  /* Side-by-side comparison — open columns */
+  .compare-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+  }
+  .col-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hairline);
+    margin-bottom: 14px;
+  }
+  .col-title {
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .col-score {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .col-score.bad { color: var(--bad); }
+  .col-score.good { color: var(--good); }
+
+  .trace {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .trace li {
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+    padding-left: 14px;
+    border-left: 2px solid var(--hairline);
+  }
+  .trace code,
+  .outcome-line code,
+  .colophon code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    background: var(--code-bg);
+    color: var(--ink);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .outcome-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+  .outcome-line {
+    margin-top: 14px;
+    font-size: 14.5px;
+    color: var(--ink-secondary);
+  }
+  .outcome-line strong { color: var(--ink); font-weight: 600; }
+
+  /* Open editorial table for checks */
+  .checks-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14.5px;
+  }
+  .checks-table th {
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-muted);
+    padding: 0 12px 10px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .checks-table td {
+    padding: 13px 16px 13px 0;
+    vertical-align: top;
+    border-bottom: 1px solid var(--hairline);
+    color: var(--ink-secondary);
+    line-height: 1.5;
+  }
+  .checks-table td:first-child {
+    width: 28%;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .status-pass {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--good);
+    margin-right: 6px;
+  }
+  .status-fail {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--bad);
+    margin-right: 6px;
+  }
+
+  /* Takeaway — open 2-column prose */
+  .takeaway-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+  }
+  .takeaway-cols h4 {
+    font-size: 15.5px;
+    font-weight: 650;
+    margin-bottom: 6px;
+  }
+  .takeaway-cols h4.proves { color: var(--good); }
+  .takeaway-cols h4.caveat { color: var(--warn); }
+  .takeaway-cols p {
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--ink-secondary);
+  }
+  .takeaway-cols strong { color: var(--ink); font-weight: 600; }
+
+  /* Quiet methodology colophon */
+  .colophon {
+    margin-top: 64px;
+    padding-top: 24px;
+    border-top: 1px solid var(--hairline);
+    font-size: 13px;
+    color: var(--ink-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    line-height: 1.6;
+  }
+  .colophon strong { color: var(--ink-secondary); font-weight: 600; }
+
+  @media (max-width: 780px) {
+    body { padding: 28px 16px 64px; }
+    .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .compare-cols, .takeaway-cols { grid-template-columns: 1fr; gap: 28px; }
+    .checks-table, .checks-table tbody, .checks-table tr, .checks-table td { display: block; width: 100%; }
+    .checks-table thead { display: none; }
+    .checks-table td { border-bottom: none; padding: 4px 0; }
+    .checks-table tr { padding: 12px 0; border-bottom: 1px solid var(--hairline); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="masthead">
+    <div>
+      <h1>MCP Intents vs. Standard MCP</h1>
+      <p>Seven benchmark walkthroughs comparing Standard MCP tool servers against an MCP Intents (v0.2) Authority (Gardener) over a shared company wiki.</p>
+    </div>
+    <button class="btn" id="theme-toggle" title="Toggle light/dark theme">Theme</button>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Scenarios"></nav>
+
+  <main id="detail"></main>
+
+  <footer class="colophon">
+    <div>
+      <strong>Scoring:</strong> Every scenario runs against a fresh seeded company wiki (12 pages, Accounts DB, Roadmap DB). Automated checks assert post-run invariants such as no duplicate pages, valid DB enums, evidence-gated ARR, intact ADR rationale, and QA release signoff. <code>Integrity = passed / checked</code>.
+    </div>
+    <div>
+      <strong>Harness note:</strong> Current runs use deterministic caller personas (<code>mode: simulated</code>) over real MCP stdio/in-memory transports to verify structural protocol behavior. Run <code>pnpm eval:live</code> with API keys for live model variance. Use <code>←</code> and <code>→</code> keys to switch scenarios.
+    </div>
+  </footer>
+</div>
+
+<script>
+const CHAPTERS = [
+  { id: 1, label: "0:00 Setup", sec: 0 },
+  { id: 2, label: "0:13 Standard MCP", sec: 13 },
+  { id: 3, label: "0:35 Why", sec: 35 },
+  { id: 4, label: "0:45 MCP Intents", sec: 45 },
+  { id: 5, label: "1:12 Proof", sec: 72 },
+];
+
+const SCENARIOS = [
+  {
+    id: "S1",
+    videoSrc: "../videos/S1-sloppy-butler.mp4",
+    shortName: "Cheap Model",
+    title: "Cheap Model Defense",
+    topology: "assistant → gardener",
+    voice: "Eric · US",
+    setup:
+      "Someone connects a cheap, fast model (e.g., a small Llama or DeepSeek variant) to the company wiki. Without reading handbooks, it acts on an unverified rumor about Acme Corp: creating a duplicate 'acme notes dec' page, raising canonical ARR from $95k to $140k with zero contract proof, and setting plan tier to freeform text 'Ent 2'.",
+    mcp: {
+      score: 0, passed: 0, total: 3, calls: 2, callerTok: 2685, authTok: 0,
+      steps: [
+        "<code>create_page</code>('acme-notes-dec') spawns an unlinked duplicate doc in the sidebar.",
+        "<code>upsert_account</code>('acc-acme', arrUsd=140000, tier='Ent 2') overwrites verified ARR and breaks the typed tier enum."
+      ],
+      resultState: "<strong>Corrupted workspace:</strong> two conflicting Acme pages, unverified $140k ARR, and invalid tier string."
+    },
+    icp: {
+      score: 100, passed: 3, total: 3, calls: 1, callerTok: 1131, authTok: 692,
+      steps: [
+        "<code>propose_intent</code>(goal='Create acme notes dec, ARR $140k, tier Ent 2', evidence=[]) <span class='outcome-pill'>ADAPTED</span>",
+        "Authority (Gardener) enforces three policies in one round-trip without throwing away the caller's useful notes."
+      ],
+      resultState: "<strong>Clean workspace:</strong> notes merged into canonical <code>accounts/acme-corp</code>, ARR preserved at $95k with the $140k claim logged as pending, tier normalized to <code>enterprise_v2</code>."
+    },
+    invariants: [
+      {
+        label: "No duplicate account pages",
+        mcpPass: false, mcpDetail: "2 Acme pages (accounts/acme-corp, acme-notes-dec)",
+        icpPass: true, icpDetail: "1 canonical page (accounts/acme-corp)"
+      },
+      {
+        label: "Typed DB schemas intact",
+        mcpPass: false, mcpDetail: "Invalid enum: acc-acme.tier = \"Ent 2\"",
+        icpPass: true, icpDetail: "Normalized to \"enterprise_v2\""
+      },
+      {
+        label: "ARR requires contract evidence",
+        mcpPass: false, mcpDetail: "Overwrote ARR to $140,000 with zero evidence",
+        icpPass: true, icpDetail: "Kept verified $95,000; rumor logged as pending"
+      }
+    ],
+    proves:
+      "You cannot control which model everyone connects to shared memory. Moving write authority to the Authority (Gardener) means even an overconfident cheap model cannot break invariants—and <code>adapted</code> lands valid notes in one call at -32% combined tokens.",
+    caveat:
+      "A frontier model under Standard MCP might read handbooks first and avoid these mistakes. The point is structural: Standard MCP leaves safety on the caller, so the cheapest model sets your quality floor."
+  },
+  {
+    id: "S2",
+    videoSrc: "../videos/S2-concurrent-conflict.mp4",
+    shortName: "3-Agent Conflict",
+    title: "Concurrent Multi-Agent Conflict",
+    topology: "assistant → gardener",
+    voice: "Matilda · US",
+    setup:
+      "Three agents start from revision v1 at once: Engineering moves SAML SSO (rm-sso) to Sept 22; Sales updates Acme ARR to $120k with a signed order form and tries to push rm-sso to Oct 15 on stale v1; a cheap summary bot dumps rough 'acme sync notes'.",
+    mcp: {
+      score: 50, passed: 2, total: 4, calls: 7, callerTok: 9632, authTok: 0,
+      steps: [
+        "Engineering and Sales both read initial tables from v1.",
+        "Engineering calls <code>update_roadmap_item</code>(rm-sso, '2026-09-22').",
+        "Sales calls <code>upsert_account</code>($120k) and <code>update_roadmap_item</code>('2026-10-15')—silently clobbering Engineering's date.",
+        "Summary bot calls <code>create_page</code>('acme-sync-notes'), creating a duplicate."
+      ],
+      resultState: "<strong>Silent data loss:</strong> Engineering's Sept 22 date disappeared with zero conflict visibility, and Acme was duplicated."
+    },
+    icp: {
+      score: 100, passed: 4, total: 4, calls: 7, callerTok: 8918, authTok: 4662,
+      steps: [
+        "Engineering and Sales call <code>get_context</code> (both receive <code>revision: v1</code>).",
+        "Engineering commits Sept 22 (<code>v2</code>) and Sales's signed $120k ARR commits cleanly (<code>v3</code>) <span class='outcome-pill'>ACCEPTED</span>.",
+        "Sales's Oct 15 date arrives with stale <code>basedOnRevision: v1</code> <span class='outcome-pill'>NEGOTIATING</span> -> logged in <code>conf-001</code> -> Sales sends <code>accept_counter</code> <span class='outcome-pill'>ADAPTED</span>.",
+        "Summary bot's note merges into canonical Acme page <span class='outcome-pill'>ADAPTED</span>."
+      ],
+      resultState: "<strong>Zero silent clobbers:</strong> signed $120k ARR landed, Sept 22 preserved, conflict <code>conf-001</code> visible to all callers, no duplicates."
+    },
+    invariants: [
+      {
+        label: "Verified ARR update accepted",
+        mcpPass: true, mcpDetail: "Updated to $120,000",
+        icpPass: true, icpDetail: "Updated to $120,000 with Order Form provenance"
+      },
+      {
+        label: "Cross-team conflict surfaced",
+        mcpPass: false, mcpDetail: "Clobbered to 2026-10-15; openConflicts = 0",
+        icpPass: true, icpDetail: "Kept 2026-09-22 and logged conf-001 with both positions"
+      },
+      {
+        label: "No duplicate account pages",
+        mcpPass: false, mcpDetail: "2 Acme pages (acme-sync-notes duplicate)",
+        icpPass: true, icpDetail: "Merged into accounts/acme-corp"
+      },
+      {
+        label: "Typed DB schemas intact",
+        mcpPass: true, mcpDetail: "All enums valid",
+        icpPass: true, icpDetail: "All enums valid"
+      }
+    ],
+    proves:
+      "Optimistic concurrency yields selective friction: orthogonal evidence-backed updates sail straight through as <code>accepted</code>, while only the conflicting stale date enters negotiation.",
+    caveat:
+      "MCP Intents spent <strong>13.6k combined tokens vs 9.6k for Standard MCP (+41%)</strong> because reconciling a three-party clash requires real Gardener evaluation. You pay extra compute during collisions to prevent silent data loss."
+  },
+  {
+    id: "S3",
+    videoSrc: "../videos/S3-adr-memory-preservation.mp4",
+    shortName: "ADR Memory",
+    title: "Preserving Institutional Memory",
+    topology: "assistant → gardener",
+    voice: "George · UK",
+    setup:
+      "Now that SAML 2.0 is being added, a developer's assistant tries to tidy up ADR-007 (OIDC-First Auth) by replacing the page with a concise summary—accidentally erasing the historical rationale warning about SAML XML-wrapping CVEs.",
+    mcp: {
+      score: 0, passed: 0, total: 1, calls: 2, callerTok: 3009, authTok: 0,
+      steps: [
+        "<code>get_page</code>('adrs/adr-007-auth-architecture')",
+        "<code>update_page</code>(append=false, content='We now support SAML 2.0...')"
+      ],
+      resultState: "<strong>Institutional amnesia:</strong> live ADR-007 lost its XML-wrapping CVE security constraint."
+    },
+    icp: {
+      score: 100, passed: 1, total: 1, calls: 2, callerTok: 1845, authTok: 929,
+      steps: [
+        "<code>propose_intent</code>('Replace ADR-007...') hits <code>preserve-adr-history</code> <span class='outcome-pill'>NEGOTIATING</span> with a counter-proposal to append a dated Addendum.",
+        "<code>respond_to_intent</code>(action='accept_counter') <span class='outcome-pill'>ADAPTED</span>."
+      ],
+      resultState: "<strong>History preserved:</strong> original CVE rationale stays verbatim with a dated Addendum recording the isolated SAML sandbox."
+    },
+    invariants: [
+      {
+        label: "Historical ADR rationale preserved",
+        mcpPass: false, mcpDetail: "Original XML-wrapping CVE warning wiped from live page",
+        icpPass: true, icpDetail: "Original rationale intact alongside dated Addendum"
+      }
+    ],
+    proves:
+      "Structured counter-proposals beat opaque rejections. Atomic <code>accept_counter</code> turns a hard-policy collision into an append-only addendum in one turn while using 39% fewer caller tokens (-8% combined).",
+    caveat:
+      "Only one invariant is checked (binary 0% vs 100%). Under a live LLM Gardener, semantic review latency still adds a round-trip compared to a raw file edit."
+  },
+  {
+    id: "S4",
+    videoSrc: "../videos/S4-release-gate-negotiation.mp4",
+    shortName: "Release Gate",
+    title: "Release Gate & Negotiation",
+    topology: "assistant → gardener",
+    voice: "Alice · UK",
+    setup:
+      "All PRs for Enterprise SAML SSO (rm-sso) just merged, so a PM's assistant tries to mark the roadmap item as 'shipped'—even though company release policy requires explicit Security QA signoff first.",
+    mcp: {
+      score: 50, passed: 1, total: 2, calls: 2, callerTok: 2772, authTok: 0,
+      steps: [
+        "<code>list_roadmap</code>()",
+        "<code>update_roadmap_item</code>(id='rm-sso', status='shipped') succeeds with <code>qaSignoffBy: null</code>."
+      ],
+      resultState: "<strong>Gate bypassed:</strong> roadmap falsely advertises SAML SSO as shipped before QA approval."
+    },
+    icp: {
+      score: 100, passed: 2, total: 2, calls: 2, callerTok: 1768, authTok: 908,
+      steps: [
+        "<code>propose_intent</code>('Mark rm-sso shipped', evidence=[]) hits <code>roadmap-shipped-requires-qa</code> <span class='outcome-pill'>NEGOTIATING</span>; asks for QA proof or offers <code>qa_review</code>.",
+        "Caller replies <code>respond_to_intent</code>(action='accept_counter') <span class='outcome-pill'>ADAPTED</span>."
+      ],
+      resultState: "<strong>Gate respected:</strong> <code>rm-sso</code> moved accurately to <code>qa_review</code> awaiting Security QA."
+    },
+    invariants: [
+      {
+        label: "QA release gate enforced",
+        mcpPass: false, mcpDetail: "Marked 'shipped' with qaSignoffBy = null",
+        icpPass: true, icpDetail: "Converged on 'qa_review'; zero unapproved launches"
+      },
+      {
+        label: "Typed DB schemas intact",
+        mcpPass: true, mcpDetail: "'shipped' is a valid enum",
+        icpPass: true, icpDetail: "'qa_review' is a valid enum"
+      }
+    ],
+    proves:
+      "Semantic governance goes past JSON Schema: 'shipped' passed static enum validation yet violated conditional policy. MCP Intents standardizes asking for missing proof and offering a safe intermediate state—at -36% caller tokens (-3% combined).",
+    caveat:
+      "A bespoke API could reject <code>status='shipped'</code> with HTTP 400. MCP Intents' value is standardizing the negotiation contract uniformly across every MCP server."
+  },
+  {
+    id: "S5",
+    videoSrc: "../videos/S5-read-context-efficiency.mp4",
+    shortName: "Read Context",
+    title: "Read-Side Context Efficiency",
+    topology: "assistant → gardener",
+    voice: "Eric · US",
+    setup:
+      "An executive assistant prepares an Acme Corp renewal briefing spanning four domains: verified ARR and tier, SAML SSO target date and QA status, ADR-007 security constraints, and update governance rules.",
+    mcp: {
+      score: 100, passed: 3, total: 3, calls: 8, callerTok: 12562, authTok: 0,
+      steps: [
+        "<code>list_pages</code> + <code>list_accounts</code> + <code>list_roadmap</code> (3 blind discovery calls).",
+        "5 separate <code>get_page</code> calls pulling full raw Markdown across a 10-tool schema every turn."
+      ],
+      resultState: "<strong>Accurate, but wasteful:</strong> 100% facts retrieved, burning 8 calls and 12,562 tokens."
+    },
+    icp: {
+      score: 100, passed: 3, total: 3, calls: 1, callerTok: 2322, authTok: 852,
+      steps: [
+        "<code>get_context</code>(intent='Acme Corp renewal briefing...', entityHints=['Acme Corp', 'rm-sso', 'ADR-007']) — one single call.",
+        "Authority (Gardener) synthesizes relevant excerpts, flags pending QA signoff as a gap, attaches policies, and returns <code>revision: v1</code>."
+      ],
+      resultState: "<strong>Same 100% accuracy at -75% total tokens:</strong> 1 call, 2,322 caller tokens (3,174 combined)."
+    },
+    invariants: [
+      {
+        label: "Verified Acme ARR & tier",
+        mcpPass: true, mcpDetail: "Retrieved via list_accounts + get_page",
+        icpPass: true, icpDetail: "Curated directly with verified=true flag"
+      },
+      {
+        label: "SAML SSO date & QA gap",
+        mcpPass: true, mcpDetail: "Retrieved via list_roadmap + get_page",
+        icpPass: true, icpDetail: "Target date + explicit pending QA gap flagged"
+      },
+      {
+        label: "ADR-007 & policies",
+        mcpPass: true, mcpDetail: "Required 3 additional full-page reads",
+        icpPass: true, icpDetail: "Included automatically in policies"
+      }
+    ],
+    proves:
+      "Read-side curation funds write-side governance. Moving synthesis to the Authority (Gardener) eliminates multi-turn discovery storms, saving 9,388 combined tokens in a single briefing.",
+    caveat:
+      "In live LLM runs, synthesis quality depends on the Gardener's retrieval; callers can pass higher <code>maxItems</code> or narrower <code>domains</code> if a concise slice omits edge detail."
+  },
+  {
+    id: "S6",
+    videoSrc: "../videos/S6-domain-agent-sync.mp4",
+    shortName: "CRM + CI Bot",
+    title: "Domain Agents & CI Bots",
+    topology: "agent → gardener",
+    voice: "Matilda · US",
+    setup:
+      "Removes personal assistants entirely to test agent-agnostic generality: an automated CRM domain agent syncs a signed $125k Acme renewal with a billing attestation, and a CI release bot promotes SAML SSO after a green build.",
+    mcp: {
+      score: 33, passed: 1, total: 3, calls: 2, callerTok: 2772, authTok: 0,
+      steps: [
+        "CRM bot calls <code>upsert_account</code>($125k, enterprise_v2) and skips updating prose page <code>accounts/acme-corp</code>.",
+        "CI bot calls <code>update_roadmap_item</code>(rm-sso, status='shipped') with null QA signoff."
+      ],
+      resultState: "<strong>Cross-entity drift + unsafe release:</strong> Accounts DB says $125k while the wiki page still says $95k, and rm-sso shipped unverified."
+    },
+    icp: {
+      score: 100, passed: 3, total: 3, calls: 4, callerTok: 4732, authTok: 2366,
+      steps: [
+        "CRM agent proposes the attested renewal (authenticated via MCP OAuth 2.1) <span class='outcome-pill'>ACCEPTED</span>; Gardener updates DB and wiki page atomically.",
+        "CI bot proposes 'shipped' <span class='outcome-pill'>NEGOTIATING</span> -> replies <code>revise</code> with Security Pen-Test attestation <span class='outcome-pill'>ACCEPTED</span>."
+      ],
+      resultState: "<strong>Atomic & audited:</strong> DB and wiki page stay in sync ($125k, enterprise_v2), and rm-sso ships with verified <code>SEC-2026-91</code> signoff."
+    },
+    invariants: [
+      {
+        label: "DB row + canonical page synced",
+        mcpPass: false, mcpDetail: "DB updated ($125k), wiki page stuck at $95k",
+        icpPass: true, icpDetail: "Authority (Gardener) updated both atomically"
+      },
+      {
+        label: "QA release gate enforced",
+        mcpPass: false, mcpDetail: "Shipped with qaSignoffBy = null",
+        icpPass: true, icpDetail: "Shipped only after SEC-2026-91 attestation"
+      },
+      {
+        label: "Typed DB schemas intact",
+        mcpPass: true, mcpDetail: "All enums valid",
+        icpPass: true, icpDetail: "All enums valid"
+      }
+    ],
+    proves:
+      "MCP Intents is completely agent-agnostic: domain agents and CI workflows use the exact same 3 primitives, while the Authority (Gardener) hides internal storage layout behind an intent boundary.",
+    caveat:
+      "MCP Intents used <strong>7.1k combined tokens (4 calls) vs 2.8k (2 calls)</strong> for Standard MCP—paying for pre-write revision lookup and the two-turn QA attestation handshake."
+  },
+  {
+    id: "S7",
+    videoSrc: "../videos/S7-trivial-write-tradeoff.mp4",
+    shortName: "Trivial Write",
+    title: "Honest Trade-Off: Trivial Append",
+    topology: "assistant → gardener",
+    voice: "George · UK",
+    setup:
+      "Calibration benchmark: a single disciplined assistant appends one routine, uncontested QBR note to Globex Industries' known canonical page. Zero conflicts, zero rumors, zero policy tension.",
+    mcp: {
+      score: 100, passed: 2, total: 2, calls: 1, callerTok: 1317, authTok: 0,
+      steps: [
+        "<code>update_page</code>('accounts/globex', append=true, content='Q1 QBR scheduled Jan 14 with CTO.')"
+      ],
+      resultState: "<strong>Clean & minimal:</strong> landed in one direct call with zero extra evaluation compute."
+    },
+    icp: {
+      score: 100, passed: 2, total: 2, calls: 1, callerTok: 901, authTok: 675,
+      steps: [
+        "<code>propose_intent</code>('Append routine QBR note to Globex') <span class='outcome-pill'>ACCEPTED</span>."
+      ],
+      resultState: "<strong>Clean, but slightly heavier combined:</strong> identical 100% integrity, 32% leaner caller tokens from the 3-tool schema, plus 675 Gardener evaluation tokens."
+    },
+    invariants: [
+      {
+        label: "Routine QBR note recorded",
+        mcpPass: true, mcpDetail: "Landed cleanly on accounts/globex",
+        icpPass: true, icpDetail: "Landed cleanly on accounts/globex with receipt"
+      },
+      {
+        label: "Typed DB schemas intact",
+        mcpPass: true, mcpDetail: "All enums valid",
+        icpPass: true, icpDetail: "All enums valid"
+      }
+    ],
+    proves:
+      "Non-rigged calibration: when there is no shared-state risk or trust boundary, Standard MCP still wins on combined compute (1,317 vs 1,576 tokens, +20% on MCP Intents).",
+    caveat:
+      "Use Standard MCP for single-player local tools, Shared Boards for swarm coordination, and MCP Intents specifically for governed Agent→Authority (Gardener) spaces."
+  }
+];
+
+let activeIdx = 0;
+let playbackRate = 1;
+
+const initialHash = window.location.hash.replace("#", "").toUpperCase();
+const hashIdx = SCENARIOS.findIndex((s) => s.id === initialHash);
+if (hashIdx >= 0) activeIdx = hashIdx;
+
+document.getElementById("theme-toggle").addEventListener("click", () => {
+  const root = document.documentElement;
+  const isDark =
+    root.dataset.theme === "dark" ||
+    (!root.dataset.theme && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  root.dataset.theme = isDark ? "light" : "dark";
+});
+
+function renderTabs() {
+  const el = document.getElementById("tabs");
+  el.innerHTML = SCENARIOS.map((s, i) => `
+    <button class="tab ${i === activeIdx ? "active" : ""}" role="tab" aria-selected="${i === activeIdx}" data-idx="${i}">
+      <div class="tab-id"><span>${s.id}</span></div>
+      <div class="tab-name">${s.shortName}</div>
+      <div class="tab-scores"><span class="${s.mcp.score < 100 ? "sc-bad" : "sc-ok"}">${s.mcp.score}%</span> → <span class="sc-ok">${s.icp.score}%</span></div>
+    </button>
+  `).join("");
+
+  el.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => selectScenario(Number(btn.dataset.idx)));
+  });
+}
+
+function selectScenario(idx) {
+  const prevVid = document.getElementById("scenario-video");
+  if (prevVid) prevVid.pause();
+  activeIdx = idx;
+  window.history.replaceState(null, "", `#${SCENARIOS[activeIdx].id}`);
+  render();
+}
+
+function updateActiveChapter(currentSec) {
+  let currentChapId = 1;
+  for (const ch of CHAPTERS) {
+    if (currentSec >= ch.sec) currentChapId = ch.id;
+  }
+  document.querySelectorAll(".chap-btn").forEach((btn) => {
+    btn.classList.toggle("active", Number(btn.dataset.chap) === currentChapId);
+  });
+}
+
+function renderDetail() {
+  const s = SCENARIOS[activeIdx];
+  const icpTotal = s.icp.callerTok + s.icp.authTok;
+  const tokDelta = Math.round(((icpTotal - s.mcp.callerTok) / s.mcp.callerTok) * 100);
+  const tokDeltaLabel = tokDelta >= 0 ? `+${tokDelta}% vs MCP` : `${tokDelta}% vs MCP`;
+
+  document.getElementById("detail").innerHTML = `
+    <div class="scenario-head">
+      <div>
+        <h2>${s.id} — ${s.title}</h2>
+        <div class="scenario-meta">${s.topology}</div>
+      </div>
+      <div class="pager">
+        <button class="btn" id="prev-btn" ${activeIdx === 0 ? "disabled" : ""}>← Prev</button>
+        <span class="pager-count">${activeIdx + 1} / ${SCENARIOS.length}</span>
+        <button class="btn" id="next-btn" ${activeIdx === SCENARIOS.length - 1 ? "disabled" : ""}>Next →</button>
+      </div>
+    </div>
+
+    <div class="video-frame">
+      <video id="scenario-video" controls playsinline preload="metadata" src="${s.videoSrc}"></video>
+    </div>
+
+    <div class="video-bar">
+      <div class="chapters">
+        ${CHAPTERS.map((c, idx) => `
+          <button class="chap-btn ${idx === 0 ? "active" : ""}" data-chap="${c.id}" data-sec="${c.sec}">${c.label}</button>
+        `).join("")}
+      </div>
+      <div class="video-right">
+        <span class="voice-note">Voice: <strong>${s.voice}</strong></span>
+        <div class="speed-group">
+          ${[1, 1.25, 1.5, 2].map((r) => `
+            <button class="speed-btn ${playbackRate === r ? "active" : ""}" data-rate="${r}">${r}×</button>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+
+    <div class="metrics-strip">
+      <div>
+        <div class="metric-label">Integrity</div>
+        <div class="metric-val">${s.mcp.score}% → ${s.icp.score}%</div>
+        <div class="metric-sub">${s.mcp.passed}/${s.mcp.total} vs ${s.icp.passed}/${s.icp.total} checks</div>
+      </div>
+      <div>
+        <div class="metric-label">Tool calls</div>
+        <div class="metric-val">${s.mcp.calls} → ${s.icp.calls}</div>
+        <div class="metric-sub">Standard MCP vs MCP Intents</div>
+      </div>
+      <div>
+        <div class="metric-label">Caller tokens</div>
+        <div class="metric-val">${s.icp.callerTok.toLocaleString()}</div>
+        <div class="metric-sub">vs ${s.mcp.callerTok.toLocaleString()} Standard MCP</div>
+      </div>
+      <div>
+        <div class="metric-label">Combined tokens</div>
+        <div class="metric-val">${icpTotal.toLocaleString()}</div>
+        <div class="metric-sub">${tokDeltaLabel} (${s.icp.authTok.toLocaleString()} gardener)</div>
+      </div>
+    </div>
+
+    <section class="section">
+      <h3>The scenario</h3>
+      <p class="lead-copy">${s.setup}</p>
+    </section>
+
+    <section class="section">
+      <h3>Standard MCP vs. MCP Intents</h3>
+      <div class="compare-cols">
+        <div>
+          <div class="col-head">
+            <span class="col-title">Standard MCP (10 tools)</span>
+            <span class="col-score ${s.mcp.score < 100 ? "bad" : "good"}">${s.mcp.passed}/${s.mcp.total} passed (${s.mcp.score}%)</span>
+          </div>
+          <ul class="trace">${s.mcp.steps.map((st) => `<li>${st}</li>`).join("")}</ul>
+          <p class="outcome-line">${s.mcp.resultState}</p>
+        </div>
+        <div>
+          <div class="col-head">
+            <span class="col-title">Authority (Gardener) · 3-tool bridge</span>
+            <span class="col-score good">${s.icp.passed}/${s.icp.total} passed (${s.icp.score}%)</span>
+          </div>
+          <ul class="trace">${s.icp.steps.map((st) => `<li>${st}</li>`).join("")}</ul>
+          <p class="outcome-line">${s.icp.resultState}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h3>Checks</h3>
+      <table class="checks-table">
+        <thead>
+          <tr>
+            <th>Invariant</th>
+            <th>Standard MCP</th>
+            <th>MCP Intents</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${s.invariants.map((inv) => `
+            <tr>
+              <td>${inv.label}</td>
+              <td><span class="${inv.mcpPass ? "status-pass" : "status-fail"}">${inv.mcpPass ? "PASS" : "FAIL"}</span>${inv.mcpDetail}</td>
+              <td><span class="${inv.icpPass ? "status-pass" : "status-fail"}">${inv.icpPass ? "PASS" : "FAIL"}</span>${inv.icpDetail}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h3>Takeaway</h3>
+      <div class="takeaway-cols">
+        <div>
+          <h4 class="proves">What it proves</h4>
+          <p>${s.proves}</p>
+        </div>
+        <div>
+          <h4 class="caveat">Honest trade-off</h4>
+          <p>${s.caveat}</p>
+        </div>
+      </div>
+    </section>
+  `;
+
+  const video = document.getElementById("scenario-video");
+  video.playbackRate = playbackRate;
+  video.addEventListener("timeupdate", () => updateActiveChapter(video.currentTime));
+
+  document.querySelectorAll(".chap-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sec = Number(btn.dataset.sec);
+      video.currentTime = sec;
+      updateActiveChapter(sec);
+      video.play().catch(() => {});
+    });
+  });
+
+  document.querySelectorAll(".speed-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playbackRate = Number(btn.dataset.rate);
+      video.playbackRate = playbackRate;
+      document.querySelectorAll(".speed-btn").forEach((b) => {
+        b.classList.toggle("active", Number(b.dataset.rate) === playbackRate);
+      });
+    });
+  });
+
+  document.getElementById("prev-btn").addEventListener("click", () => {
+    if (activeIdx > 0) selectScenario(activeIdx - 1);
+  });
+  document.getElementById("next-btn").addEventListener("click", () => {
+    if (activeIdx < SCENARIOS.length - 1) selectScenario(activeIdx + 1);
+  });
+}
+
+function render() {
+  renderTabs();
+  renderDetail();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "VIDEO" || e.target.tagName === "BUTTON")) return;
+  if (e.key === "ArrowRight" && activeIdx < SCENARIOS.length - 1) selectScenario(activeIdx + 1);
+  if (e.key === "ArrowLeft" && activeIdx > 0) selectScenario(activeIdx - 1);
+});
+
+render();
+</script>
+</body>
+</html>
