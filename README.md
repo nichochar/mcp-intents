@@ -2,27 +2,29 @@
 
 # MCP Intents
 
-**A simple pattern — and MCP extension — for letting outside AI agents work with shared spaces safely, by proposing *what they want to do* instead of writing directly.**
+**A missing communication layer for agents working across shared spaces.**
 
-> **Watch the 2:42 hand-drawn explainer:** [docs/videos/mcp-intents-explainer.mp4](docs/videos/mcp-intents-explainer.mp4)
+For single-agent tool use, we have regular MCP (direct CRUD). For swarms, we have shared boards. **MCP Intents** is for the gap in between: when an outside agent needs to modify a shared space — or hand work off to another agent that owns it — by proposing *what it wants to do* instead of writing directly.
+
+> **Video explainer:** [docs/videos/mcp-intents-explainer.mp4](docs/videos/mcp-intents-explainer.mp4)
 
 ---
 
 ## Why MCP Intents?
 
-Today, when you connect external AI agents — Claude, ChatGPT, Grok, or cheap fast models — to a shared company workspace (like Notion, a CRM, or a roadmap) over regular MCP, every authorized caller can write directly (`create_page`, `update_row`, `set_status`).
+Today, when you connect external AI agents — Claude, ChatGPT, Grok Bot, or cheap, fast (and dumb) models — to a shared company workspace (like Notion, a CRM, or a roadmap) over regular MCP, every authorized caller can write directly (`create_page`, `update_row`, `set_status`, ...).
 
 That works fine for personal, single-player tools. At team scale, it breaks down in three everyday ways:
 
-1. **Entropy at scale** — Agents create duplicate pages, leave database rows and prose out of sync, and silently overwrite each other's updates.
-2. **Uneven external models** — You don't control which model or prompt calls your workspace. Cleaning up messes *after* they land is painful; **preventing badness at the gate** is far better.
-3. **Hidden workspace context** — Every real workspace has legacy databases, canonical sources of truth, and unwritten team rules. Your workspace knows its own rules far better than an outside agent ever will.
+1. **Scaling issues** — What happens when the number of agents making changes goes 10x? 100x? Direct writes pile up duplicate pages, leave database rows and prose out of sync, and silently overwrite each other's updates.
+2. **Uneven external models** — You don't control which model or prompt calls your workspace, yet you still want reliable guarantees and outcomes about your data. Cleaning up corrupted state after the fact is painful; enforcing invariants at the gate is far cleaner.
+3. **Hidden workspace context** — Every workspace has legacy databases, canonical sources of truth, and unwritten team rules. Your workspace knows its own rules far better than an outside agent ever will.
 
 ---
 
 ## The Idea: Talk to a Gardener, Not Raw Write Tools
 
-Instead of exposing 10–60 direct write endpoints, place a **Gardener Agent** inside your MCP server as the gatekeeper of the shared space (inspired by [Butler agents and gardener agents](https://nicholascharriere.com/blog/butlers-and-gardeners/)).
+Instead of exposing 10–60 direct write endpoints, place a [**Gardener Agent**](https://nicholascharriere.com/blog/butlers-and-gardeners/) inside your MCP server as the gatekeeper of the shared space.
 
 External agents never mutate underlying pages or rows directly. They speak just **three simple primitives**:
 
@@ -38,12 +40,12 @@ External agents never mutate underlying pages or rows directly. They speak just 
 
 ---
 
-## A Concrete Example: A Real Notion Workspace
+## Example: A Notion Workspace
 
 Imagine a typical company Notion workspace with four confusingly similar databases:
 
 - `Accounts (2024 Legacy)` *(deprecated archive)*
-- `Enterprise Customers ★` *(the real canonical source of truth)*
+- `Enterprise Customers ★` *(the canonical source of truth)*
 - `Sales Call Notes` *(informal scratchpad)*
 - `Q3 Launch Tracker` *(engineering-owned release dates & QA gates)*
 
